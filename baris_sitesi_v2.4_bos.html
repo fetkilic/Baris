@@ -1,0 +1,2470 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Barış Sitesi · Aidat Defteri</title>
+<meta name="description" content="Barış Sitesi aylık aidat ve gider takip uygulaması">
+<meta name="theme-color" content="#07101E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Barış Sitesi">
+<link rel="apple-touch-icon" href="#" id="appleTouchIcon">
+<link rel="manifest" id="pwaManifest">
+<script>
+// PWA manifest ve ikonu inline olarak üret (harici dosya gerekmez)
+(function(){
+  // SVG ikon → data URL
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="112" fill="#07101E"/>
+    <rect x="30" y="30" width="452" height="452" rx="90" fill="url(#g)" opacity=".3"/>
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#7C3AED"/>
+        <stop offset="50%" stop-color="#0EA5E9"/>
+        <stop offset="100%" stop-color="#10B981"/>
+      </linearGradient>
+    </defs>
+    <text x="256" y="200" text-anchor="middle" fill="white" font-family="-apple-system,sans-serif" font-size="200" font-weight="800" opacity=".95">B</text>
+    <text x="256" y="380" text-anchor="middle" fill="rgba(255,255,255,.55)" font-family="-apple-system,sans-serif" font-size="100" font-weight="700">SİTE</text>
+  </svg>`;
+  const iconUrl='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));
+  // apple-touch-icon
+  document.getElementById('appleTouchIcon').href=iconUrl;
+  // manifest blob
+  const manifest={
+    name:'Barış Sitesi — Aidat Defteri',
+    short_name:'Barış Sitesi',
+    description:'Aylık aidat ve gider takip uygulaması',
+    start_url:'.',
+    display:'standalone',
+    background_color:'#07101E',
+    theme_color:'#07101E',
+    orientation:'portrait-primary',
+    lang:'tr',
+    icons:[
+      {src:iconUrl,sizes:'512x512',type:'image/svg+xml',purpose:'any maskable'},
+      {src:iconUrl,sizes:'192x192',type:'image/svg+xml',purpose:'any'}
+    ]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  document.getElementById('pwaManifest').href=URL.createObjectURL(blob);
+})();
+</script>
+<style>
+  :root{
+    /* specular highlight — camın üst kenarındaki ışık yansıması */
+    --spec:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.12);
+    --spec-sm:inset 0 1px 0 rgba(255,255,255,.45);
+    /* glass surfaces */
+    --g-card:linear-gradient(145deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.07) 100%);
+    --g-btn:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+    --g-subtle:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04));
+    --g-border:rgba(255,255,255,.22);
+    --blur:blur(44px) saturate(200%) brightness(1.08);
+    --blur-md:blur(28px) saturate(180%) brightness(1.05);
+    --blur-sm:blur(16px) saturate(160%);
+    /* shadow depth */
+    --elev-1:0 4px 16px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.18),var(--spec);
+    --elev-2:0 12px 40px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.2),var(--spec);
+    --elev-3:0 24px 64px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.25),var(--spec);
+    /* keep legacy names for JS inline-style compat */
+    --ink:#fff;--ink-2:rgba(255,255,255,.88);
+    --parch:rgba(255,255,255,.06);--surface:rgba(255,255,255,.09);
+    --line:rgba(255,255,255,.18);--border:rgba(255,255,255,.18);--border-2:rgba(255,255,255,.3);
+    --txt:rgba(255,255,255,.95);--txt-soft:rgba(255,255,255,.48);
+    --brass:#93C5FD;--brass-soft:rgba(147,197,253,.25);
+    --gelir:#4ADE80;--gelir-bg:rgba(74,222,128,.14);
+    --gider:#FB7185;--gider-bg:rgba(251,113,133,.14);
+    --warn:#FCD34D;--warn-bg:rgba(252,211,77,.12);
+    --wa:#25D366;--bg:rgba(255,255,255,.06);--card:rgba(255,255,255,.09);
+    --shadow:var(--elev-2);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+
+  body{
+    margin:0;min-height:100vh;position:relative;
+    background:#07101E;
+    color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;
+    font-size:15px;line-height:1.5;overflow-x:hidden
+  }
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px 72px;position:relative;z-index:1}
+
+  /* ── BACKGROUND ORBS — camın bulanıklaştıracağı renkli kütle ── */
+  .orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .orb{position:absolute;border-radius:50%}
+  .o1{width:700px;height:700px;
+    background:radial-gradient(circle,rgba(124,58,237,.55) 0%,transparent 70%);
+    top:-220px;left:-200px;animation:drift1 18s ease-in-out infinite alternate}
+  .o2{width:600px;height:600px;
+    background:radial-gradient(circle,rgba(14,165,233,.5) 0%,transparent 70%);
+    top:30%;right:-180px;animation:drift2 22s ease-in-out infinite alternate}
+  .o3{width:500px;height:500px;
+    background:radial-gradient(circle,rgba(16,185,129,.4) 0%,transparent 70%);
+    bottom:-100px;left:15%;animation:drift3 25s ease-in-out infinite alternate}
+  .o4{width:380px;height:380px;
+    background:radial-gradient(circle,rgba(244,63,94,.38) 0%,transparent 70%);
+    bottom:25%;right:5%;animation:drift1 20s ease-in-out 4s infinite alternate}
+  .o5{width:320px;height:320px;
+    background:radial-gradient(circle,rgba(251,191,36,.3) 0%,transparent 70%);
+    top:55%;left:-80px;animation:drift2 28s ease-in-out 8s infinite alternate}
+  @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,40px) scale(1.08)}}
+  @keyframes drift2{from{transform:translate(0,0) scale(1.05)}to{transform:translate(-50px,60px) scale(1)}}
+  @keyframes drift3{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,-50px) scale(1.1)}}
+
+  /* ── MASTHEAD ── */
+  .mast{
+    background:linear-gradient(160deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.05) 100%);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    border-bottom:1px solid rgba(255,255,255,.2);
+    box-shadow:0 1px 0 rgba(255,255,255,.08);
+    position:relative;z-index:1
+  }
+  .mast-in{max-width:1040px;margin:0 auto;padding:22px 20px 26px;
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;flex-wrap:wrap}
+  .plate .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(255,255,255,.42);margin-bottom:8px;font-weight:600}
+  .plate h1{font-size:28px;font-weight:800;letter-spacing:-.03em;
+    color:#fff;margin:0;line-height:1;
+    text-shadow:0 1px 8px rgba(0,0,0,.3)}
+  .plate .sub{margin-top:7px;font-size:12px;color:rgba(255,255,255,.38)}
+  .balance{text-align:right}
+  .balance .lbl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(255,255,255,.4);font-weight:600}
+  .balance .val{font-size:40px;font-weight:800;color:#fff;margin-top:3px;
+    letter-spacing:-.04em;line-height:1;
+    text-shadow:0 0 40px rgba(147,197,253,.4)}
+  .balance .val small{font-size:15px;font-weight:500;
+    color:rgba(255,255,255,.42);margin-left:4px;letter-spacing:0}
+
+  /* ── KPI strip ── */
+  .modal-card textarea{width:100%;background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:12px;color:#fff!important;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;outline:0;resize:vertical}
+  .modal-card textarea::placeholder{color:rgba(255,255,255,.4)}
+  #bkMsg{font-size:12.5px;color:rgba(255,255,255,.78);margin-top:12px;line-height:1.5}
+  #bkDet{margin-top:10px;font-size:12px;color:rgba(255,255,255,.6)}
+  #bkDet summary{cursor:pointer;margin-bottom:6px}
+  .tool-row{display:flex;gap:10px;margin-top:12px}
+  .tool-row .search-btn{margin-top:0}
+  .tool-row .search-btn:first-child{flex:1}
+  .search-btn.chat-open{width:auto;flex:none;color:#fff}
+  .search-btn{width:100%;margin-top:12px;display:flex;align-items:center;gap:10px;cursor:pointer;font:inherit;font-size:15px;
+    color:rgba(255,255,255,.65);text-align:left;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:13px 16px;
+    background:rgba(255,255,255,.07);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+  .search-btn:hover{background:rgba(255,255,255,.11)}
+  .chat-log{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 8px}
+  .cb{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;word-break:break-word}
+  .cb.u{align-self:flex-end;background:linear-gradient(135deg,rgba(96,165,250,.45),rgba(139,92,246,.4));border:1px solid rgba(255,255,255,.22);border-bottom-right-radius:5px}
+  .cb.b{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-bottom-left-radius:5px}
+  .cb b{color:#FDE68A}
+  .cb .cact{display:inline-block;margin-top:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
+  .chat-chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+  .chat-chips button{flex:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);font:inherit;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .chat-chips button:hover{background:rgba(255,255,255,.15)}
+  .s-row{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;border-radius:10px}
+  .s-row:hover{background:rgba(255,255,255,.07)}
+  .s-row .sm{width:62px;flex:none;font-size:12px;color:rgba(255,255,255,.6)}
+  .s-row .sm b{display:block;color:#fff;font-size:13px}
+  .s-row .sd{flex:1;min-width:0;font-size:14px;word-break:break-word}
+  .s-row .sd small{display:block;color:rgba(255,255,255,.5);font-size:11px}
+  .s-row .sa{font-weight:700;font-size:14px;white-space:nowrap}
+  .s-row .sa.g{color:var(--gelir)}.s-row .sa.x{color:var(--gider)}
+  .s-row mark{background:rgba(250,204,21,.35);color:#fff;border-radius:3px;padding:0 1px}
+  .s-sum{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,.65);margin:10px 2px 4px}
+  .s-sum b.g{color:var(--gelir)}.s-sum b.x{color:var(--gider)}
+  .dues-banner{margin-top:12px;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:13px 16px;
+    background:linear-gradient(135deg,rgba(250,204,21,.14),rgba(255,255,255,.05));backdrop-filter:blur(18px) saturate(1.4);
+    -webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .dues-banner .db-main{flex:1;min-width:200px}
+  .dues-banner .db-t{font-size:12px;color:rgba(255,255,255,.55);margin-bottom:2px}
+  .dues-banner .db-v{font-size:20px;font-weight:800;color:#FDE68A;letter-spacing:-.3px}
+  .dues-banner .db-v small{font-size:12px;font-weight:600;color:rgba(255,255,255,.6);margin-left:4px}
+  .dues-banner .db-n{font-size:12px;color:rgba(255,255,255,.7);margin-top:4px}
+  .dues-banner .db-n b{color:#FDE68A}
+  .hist-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+  .hist-sum div{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 6px;text-align:center;background:rgba(255,255,255,.05)}
+  .hist-sum b{display:block;font-size:17px}.hist-sum span{font-size:11px;color:rgba(255,255,255,.55)}
+  .hist-list{max-height:48vh;overflow:auto;margin:0 -4px;padding:0 4px}
+  .hist-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+  .hist-row .hm{flex:1}.hist-row .hm small{display:block;color:rgba(255,255,255,.5);font-size:11px}
+  .hist-row .ha{font-size:12px;color:rgba(255,255,255,.65);text-align:right}
+  .hist-st{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;min-width:68px;text-align:center}
+  .hist-st.ok{background:rgba(74,222,128,.15);color:var(--gelir)}
+  .hist-st.part{background:rgba(250,204,21,.16);color:#FDE68A}
+  .hist-st.no{background:rgba(251,113,133,.15);color:var(--gider)}
+  .hist-years{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .hist-years button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;cursor:pointer}
+  .hist-years button.on{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+  .sched-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.05);font-size:13px}
+  .sched-row span{flex:1}.sched-row b{color:#FDE68A}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;
+    margin:20px 0 0;position:relative;z-index:2}
+  .kpi{
+    background:var(--g-card);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    border:1px solid var(--g-border);border-radius:22px;
+    padding:18px 20px;box-shadow:var(--elev-2)
+  }
+  .kpi .top{display:none}
+  .kpi .k-lbl{font-size:11px;font-weight:600;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .kpi .k-val{font-size:28px;font-weight:800;margin-top:6px;
+    letter-spacing:-.03em;color:#fff}
+  .kpi .k-val small{font-size:13px;font-weight:500;color:rgba(255,255,255,.48);margin-left:3px}
+  .kpi.gel .k-val{color:var(--gelir);text-shadow:0 0 20px rgba(74,222,128,.4)}
+  .kpi.gid .k-val{color:var(--gider);text-shadow:0 0 20px rgba(251,113,133,.4)}
+
+  /* ── GLASS CARD ── */
+  .card{
+    background:var(--g-card);
+    backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+    border:1px solid var(--g-border);border-radius:26px;
+    box-shadow:var(--elev-2);margin-top:22px;
+    position:relative;overflow:hidden
+  }
+  /* top specular streak */
+  .card::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.65) 40%,rgba(255,255,255,.65) 60%,transparent);
+    pointer-events:none}
+  .card-h{display:flex;align-items:center;justify-content:space-between;
+    gap:12px;padding:20px 22px 0;flex-wrap:wrap}
+  .card-h h2{margin:0;font-size:11.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(255,255,255,.42);font-weight:700}
+  .card-h .hint{font-size:12px;color:rgba(255,255,255,.38)}
+  .card-b{padding:16px 22px 22px}
+
+  /* ── CHART ── */
+  .chart-legend{display:flex;gap:16px;align-items:center;
+    font-size:12px;color:rgba(255,255,255,.5);font-weight:500}
+  .chart-legend i{display:inline-block;width:9px;height:9px;
+    border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .chartbox{width:100%;overflow-x:auto}
+  svg.chart{display:block;width:100%;min-width:560px;height:220px}
+  .bar{transition:opacity .12s;cursor:pointer}.bar:hover{opacity:.72}
+  .axis-lbl{font-size:10.5px;fill:rgba(255,255,255,.4)}
+  .grid-l{stroke:rgba(255,255,255,.08);stroke-width:1}
+  .tip{position:fixed;pointer-events:none;
+    background:rgba(5,12,30,.85);
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    color:#fff;font-size:12px;padding:10px 13px;border-radius:14px;
+    border:1px solid rgba(255,255,255,.18);
+    box-shadow:var(--elev-3);
+    opacity:0;transition:opacity .12s;z-index:50;max-width:200px}
+  .tip b{color:#93C5FD}.tip .r{display:flex;justify-content:space-between;gap:12px}
+
+  /* ── TABS ── */
+  .viewtabs{display:flex;gap:0;
+    background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    backdrop-filter:var(--blur-md);-webkit-backdrop-filter:var(--blur-md);
+    border:1px solid rgba(255,255,255,.2);
+    box-shadow:var(--spec-sm);
+    padding:4px;border-radius:16px;width:max-content;margin:0 auto}
+  .viewtabs button{border:0;background:transparent;font:inherit;font-weight:600;
+    font-size:13px;padding:9px 22px;border-radius:13px;
+    color:rgba(255,255,255,.5);cursor:pointer;transition:all .15s}
+  .viewtabs button.on{
+    background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.14));
+    color:#fff;
+    box-shadow:0 2px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+
+  /* ── MONTH PILLS ── */
+  .months{display:flex;gap:7px;overflow-x:auto;padding:2px 0 14px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .months::-webkit-scrollbar{display:none}
+  .months button{flex:0 0 auto;
+    background:var(--g-subtle);
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(255,255,255,.14);
+    font:inherit;font-size:13px;font-weight:600;
+    color:rgba(255,255,255,.52);padding:9px 17px;border-radius:999px;cursor:pointer;
+    transition:all .15s;box-shadow:var(--spec-sm)}
+  .months button.on{
+    background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.12));
+    border-color:rgba(255,255,255,.36);color:#fff;
+    box-shadow:0 4px 16px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.55)}
+
+  /* ── TOOLBAR ── */
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+  .seg{display:flex;
+    background:var(--g-subtle);
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(255,255,255,.16);border-radius:14px;overflow:hidden;
+    box-shadow:var(--spec-sm)}
+  .seg button{border:0;background:transparent;font:inherit;font-size:13px;
+    font-weight:600;padding:10px 22px;color:rgba(255,255,255,.5);cursor:pointer;
+    border-right:1px solid rgba(255,255,255,.1);transition:all .15s}
+  .seg button:last-child{border-right:0}
+  .seg button.gOn{
+    background:linear-gradient(160deg,rgba(74,222,128,.28),rgba(74,222,128,.14));
+    color:var(--gelir)}
+  .seg button.xOn{
+    background:linear-gradient(160deg,rgba(251,113,133,.28),rgba(251,113,133,.14));
+    color:var(--gider)}
+  .wa{display:inline-flex;align-items:center;gap:7px;
+    background:linear-gradient(160deg,rgba(37,211,102,.25),rgba(37,211,102,.12));
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(37,211,102,.32);color:#6EE7B7;
+    font:inherit;font-weight:600;font-size:13px;
+    padding:10px 18px;border-radius:14px;cursor:pointer;
+    box-shadow:var(--spec-sm);transition:all .15s}
+  .wa:hover{background:linear-gradient(160deg,rgba(37,211,102,.35),rgba(37,211,102,.18))}
+
+  /* ── MONTH SUMMARY ── */
+  .msum{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+  .pill{display:flex;flex-direction:column;
+    background:var(--g-subtle);
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(255,255,255,.16);border-radius:16px;
+    padding:12px 16px;min-width:110px;box-shadow:var(--spec-sm)}
+  .pill .pl{font-size:10px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(255,255,255,.45)}
+  .pill .pv{font-size:21px;font-weight:800;margin-top:5px;
+    letter-spacing:-.02em;color:#fff}
+  .pill.g .pv{color:var(--gelir);text-shadow:0 0 16px rgba(74,222,128,.4)}
+  .pill.x .pv{color:var(--gider);text-shadow:0 0 16px rgba(251,113,133,.4)}
+
+  /* ── ADD ROW ── */
+  .addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+    background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.04));
+    backdrop-filter:var(--blur-md);-webkit-backdrop-filter:var(--blur-md);
+    border:1px solid rgba(255,255,255,.18);border-radius:20px;
+    padding:12px 15px;margin-bottom:14px;
+    box-shadow:var(--spec-sm)}
+  .addrow input,.addrow select{
+    background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.16);border-radius:12px;
+    font:inherit;font-size:14px;padding:10px 13px;
+    color:#fff;outline:0;box-shadow:var(--spec-sm)}
+  .addrow input::placeholder{color:rgba(255,255,255,.3)}
+  .addrow input:focus,.addrow select:focus{
+    border-color:rgba(147,197,253,.55);
+    box-shadow:0 0 0 3px rgba(147,197,253,.12),var(--spec-sm)}
+  .addrow select option{background:#0e1e40;color:#fff}
+  .addrow .f-tutar{flex:1;min-width:90px}
+  .addrow .f-tur{flex:0 0 auto}
+  .addrow .f-acik{flex:2;min-width:150px}
+  .addrow .add-btn{border:0;
+    background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.80));
+    color:#07101E;font-weight:800;font-size:14px;padding:11px 22px;
+    border-radius:12px;cursor:pointer;flex:0 0 auto;
+    box-shadow:0 2px 12px rgba(0,0,0,.3),inset 0 1px 0 #fff;
+    transition:all .15s}
+  .addrow .add-btn:hover{background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+  .addrow .add-btn:active{opacity:.85;transform:scale(.98)}
+  /* modallardaki ana eylem düğmesi (daha önce stilsiz, tarayıcı varsayılanıydı) */
+  .modal-card .add-btn{border:0;font-family:inherit;
+    background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.80));
+    color:#07101E;font-weight:800;font-size:14px;padding:11px 22px;
+    border-radius:12px;cursor:pointer;
+    box-shadow:0 2px 12px rgba(0,0,0,.3),inset 0 1px 0 #fff;transition:all .15s}
+  .modal-card .add-btn:hover{background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.35),inset 0 1px 0 #fff}
+  .modal-card .add-btn:active{opacity:.85;transform:scale(.98)}
+
+  /* ── RESIDENT PICKER ── */
+  .res-picker-wrap{position:relative;flex:2;min-width:150px}
+  .res-picker-input{width:100%;
+    background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.16);border-radius:12px;
+    font:inherit;font-size:14px;padding:10px 28px 10px 13px;
+    color:#fff;outline:0;cursor:pointer;
+    text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+    box-shadow:var(--spec-sm)}
+  .res-picker-input::placeholder{color:rgba(255,255,255,.3)}
+  .res-picker-input.gider-mode{cursor:text}
+  .res-picker-wrap::after{content:'▾';position:absolute;right:11px;
+    top:50%;transform:translateY(-50%);
+    font-size:11px;color:rgba(255,255,255,.42);pointer-events:none}
+  .res-picker-wrap.gider-mode::after{display:none}
+  .res-picker-drop{display:none;position:absolute;top:calc(100% + 8px);
+    left:0;right:0;min-width:220px;
+    background:rgba(6,14,36,.80);
+    backdrop-filter:blur(52px) saturate(220%);
+    -webkit-backdrop-filter:blur(52px) saturate(220%);
+    border:1px solid rgba(255,255,255,.2);border-radius:20px;
+    box-shadow:var(--elev-3);
+    z-index:40;overflow:hidden;flex-direction:column}
+  .res-picker-drop.open{display:flex}
+  .res-picker-search{border:0;border-bottom:1px solid rgba(255,255,255,.1);
+    background:transparent;padding:13px 15px;
+    font:inherit;font-size:14px;outline:0;color:#fff}
+  .res-picker-search::placeholder{color:rgba(255,255,255,.3)}
+  #resPickerList{overflow-y:auto;max-height:240px}
+  .rp-item{display:flex;align-items:center;gap:10px;padding:12px 15px;
+    cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;
+    transition:background .1s}
+  .rp-item:last-child{border-bottom:0}
+  .rp-item:hover{background:rgba(255,255,255,.08)}
+  .rp-uid{font-size:12px;font-weight:700;color:var(--brass);min-width:30px}
+  .rp-name{flex:1;color:rgba(255,255,255,.9)}
+
+  /* unit chips */
+  #unitSelector:not(:empty){display:flex;align-items:center;gap:7px;
+    padding:7px 2px 2px;flex-wrap:wrap}
+  .upill-lbl{font-size:12px;color:rgba(255,255,255,.45);white-space:nowrap}
+  .upill{background:var(--g-subtle);backdrop-filter:var(--blur-sm);
+    -webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.7);
+    font:inherit;font-size:13px;font-weight:600;padding:6px 14px;
+    border-radius:999px;cursor:pointer;box-shadow:var(--spec-sm);
+    transition:all .12s}
+  .upill:hover{border-color:rgba(147,197,253,.45);color:var(--brass)}
+  .upill.on{background:linear-gradient(160deg,rgba(147,197,253,.25),rgba(147,197,253,.1));
+    border-color:rgba(147,197,253,.4);color:#fff;
+    box-shadow:0 2px 10px rgba(147,197,253,.2),inset 0 1px 0 rgba(255,255,255,.4)}
+
+  /* ── TABLE ── */
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:rgba(255,255,255,.42);font-weight:700;padding:8px 10px;
+    border-bottom:1px solid rgba(255,255,255,.1)}
+  thead th.r,td.r{text-align:right}
+  tbody td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.07);
+    font-size:14px;vertical-align:middle;color:rgba(255,255,255,.88)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:rgba(255,255,255,.04)}
+  tfoot td{padding:12px 10px;border-top:1px solid rgba(255,255,255,.1);
+    font-weight:700;font-size:14px;color:#fff}
+  .tag{display:inline-block;font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:8px;letter-spacing:.02em}
+  .tag.g{background:rgba(74,222,128,.15);color:var(--gelir)}
+  .tag.x{background:rgba(251,113,133,.15);color:var(--gider)}
+  td.amt{font-weight:700;white-space:nowrap;cursor:pointer;transition:opacity .1s}
+  td.amt:hover{opacity:.75}
+  td.amt.g{color:var(--gelir)}td.amt.x{color:var(--gider)}
+  .t-date{color:rgba(255,255,255,.45);font-size:13px;white-space:nowrap}
+  .del{border:0;background:transparent;color:var(--gider);
+    cursor:pointer;font-size:14px;line-height:1;padding:3px 7px;
+    border-radius:7px;opacity:.38;vertical-align:middle;margin-left:5px;transition:all .1s}
+  .del:hover{opacity:1;background:rgba(251,113,133,.15)}
+  .uid{font-size:12px;font-weight:700;color:var(--brass);letter-spacing:.04em;white-space:nowrap}
+  .dcell{cursor:pointer;border-bottom:1px dashed transparent;padding-bottom:1px;transition:all .1s}
+  .dcell:hover{border-bottom-color:rgba(147,197,253,.45);color:#fff}
+  .dcell .pen{opacity:0;margin-left:5px;font-size:11px;color:var(--brass)}
+  .dcell:hover .pen{opacity:1}
+  .dcell.warn{color:var(--warn);font-weight:600}
+  .dcell.warn .pen{opacity:.7}
+  tr.grp-head td{padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.07);
+    cursor:pointer;background:rgba(255,255,255,.03);vertical-align:middle;
+    user-select:none;color:#fff;transition:background .1s}
+  tr.grp-head:hover td{background:rgba(255,255,255,.06)}
+  .grp-arrow{font-size:11px;color:var(--brass);margin-right:4px}
+  .grp-meta{font-size:12px;font-weight:500;color:rgba(255,255,255,.45);margin-left:6px}
+  tr.grp-child td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,.05);
+    font-size:13.5px;vertical-align:middle;color:rgba(255,255,255,.78)}
+  tr.unpaid-row td{padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.06);
+    font-size:14px;color:rgba(255,255,255,.48);
+    background:rgba(251,113,133,.04);vertical-align:middle}
+  tr.unpaid-row:last-child td{border-bottom:0}
+  .unpaid-badge{display:inline-block;font-size:11px;font-weight:700;
+    padding:3px 9px;border-radius:7px;
+    background:rgba(251,113,133,.15);color:var(--gider)}
+  tr.sep-row td{padding:6px 10px;font-size:10.5px;font-weight:700;
+    letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.4);
+    background:rgba(255,255,255,.03);
+    border-top:1px solid rgba(255,255,255,.08);
+    border-bottom:1px solid rgba(255,255,255,.06)}
+
+  /* ── UNPAID PANEL ── */
+  .alert{
+    background:linear-gradient(160deg,rgba(251,113,133,.14),rgba(251,113,133,.06));
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(251,113,133,.28);border-left:3px solid var(--gider);
+    border-radius:16px;padding:14px 16px;margin-bottom:16px;
+    box-shadow:var(--spec-sm)}
+  .alert.ok{
+    background:linear-gradient(160deg,rgba(74,222,128,.14),rgba(74,222,128,.06));
+    border-color:rgba(74,222,128,.28);border-left-color:var(--gelir)}
+  .alert-h{display:flex;align-items:center;gap:9px;
+    font-weight:700;font-size:14px;color:var(--gider)}
+  .alert.ok .alert-h{color:var(--gelir)}
+  .alert-h .ico{font-size:17px;line-height:1}
+  .badge{background:var(--gider);color:#fff;font-size:12px;font-weight:700;
+    border-radius:999px;padding:2px 10px;margin-left:auto}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(251,113,133,.5)}
+    50%{box-shadow:0 0 0 6px rgba(251,113,133,0)}}
+  .badge.warn{animation:pulse 2s ease-out infinite}
+  .alert-note{font-size:12px;color:rgba(255,255,255,.45);margin-top:5px}
+  .unpaid-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .uchip{display:flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,.06);
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(251,113,133,.28);border-radius:999px;
+    padding:5px 6px 5px 13px;font-size:13px;font-weight:600;color:var(--gider);
+    box-shadow:var(--spec-sm)}
+  .uchip .remind{display:inline-flex;align-items:center;gap:5px;border:0;
+    background:rgba(37,211,102,.2);color:#6EE7B7;
+    font:inherit;font-weight:600;font-size:12px;
+    padding:5px 11px;border-radius:999px;cursor:pointer}
+
+  /* ── REMINDER BANNER ── */
+  .rem{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:linear-gradient(160deg,rgba(252,211,77,.14),rgba(252,211,77,.06));
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(252,211,77,.28);border-left:3px solid var(--warn);
+    border-radius:16px;padding:14px 16px;margin-bottom:16px;
+    box-shadow:var(--spec-sm)}
+  .rem .ico{font-size:20px;line-height:1}
+  .rem .txt{flex:1;min-width:170px;font-size:13.5px;color:#fff;font-weight:600}
+  .rem .txt small{display:block;font-weight:500;color:rgba(255,255,255,.48);
+    font-size:12px;margin-top:3px}
+  .rem button{border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.1);color:#fff;
+    font:inherit;font-weight:600;font-size:13px;
+    padding:9px 15px;border-radius:10px;cursor:pointer;
+    box-shadow:var(--spec-sm)}
+
+  /* ── MODAL ── */
+  .modal{position:fixed;inset:0;
+    background:rgba(2,6,18,.72);backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    display:none;align-items:center;justify-content:center;z-index:80;padding:20px}
+  .modal.open{display:flex}
+  .modal-card{
+    background:linear-gradient(145deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,.06) 100%);
+    backdrop-filter:blur(60px) saturate(220%) brightness(1.1);
+    -webkit-backdrop-filter:blur(60px) saturate(220%) brightness(1.1);
+    border:1px solid rgba(255,255,255,.25);border-radius:26px;
+    box-shadow:0 32px 80px rgba(0,0,0,.55),inset 0 1.5px 0 rgba(255,255,255,.6);
+    width:100%;max-width:360px;padding:26px;position:relative}
+  .modal-card h3{margin:0 0 4px;font-size:17px;color:#fff;font-weight:700}
+  .modal-sub{margin:0 0 18px;font-size:13px;color:rgba(255,255,255,.48)}
+  #noticeBar{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .notice{border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:11px 14px;font-size:13px;line-height:1.55;
+    background:linear-gradient(135deg,rgba(147,197,253,.16),rgba(255,255,255,.05));
+    backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+  .notice.warn{background:linear-gradient(135deg,rgba(248,113,113,.22),rgba(255,255,255,.05));border-color:rgba(248,113,113,.45)}
+  .notice.ok{background:linear-gradient(135deg,rgba(74,222,128,.17),rgba(255,255,255,.05));border-color:rgba(74,222,128,.38)}
+  .notice .tbtn{margin:8px 8px 0 0;padding:7px 13px;font-size:12.5px}
+  #rsMsg{font-size:13px;line-height:1.5;margin-top:12px}
+  #rsMsg.ok{color:#86efac}#rsMsg.err{color:#fca5a5}
+  .rs-note{font-size:12.5px;color:rgba(255,255,255,.78);line-height:1.5;margin:5px 0}
+  .rs-note.warn{color:#fcd34d}
+  .rs-merge{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin-top:12px;line-height:1.45}
+  .rs-merge input{margin-top:3px;width:18px;height:18px;flex:none}
+  .rs-extra{margin:6px 0 0;padding-left:22px;font-size:12px;color:rgba(255,255,255,.62);line-height:1.5}
+  .modal-x{position:absolute;top:15px;right:17px;border:0;
+    background:rgba(255,255,255,.1);font-size:20px;line-height:1;
+    color:rgba(255,255,255,.6);cursor:pointer;border-radius:10px;
+    width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+    box-shadow:var(--spec-sm);transition:all .1s}
+  .modal-x:hover{background:rgba(255,255,255,.18);color:#fff}
+  .modal-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.14);border-radius:16px;
+    padding:14px 16px;font:inherit;font-size:14px;
+    cursor:pointer;margin-bottom:10px;color:#fff;
+    box-shadow:var(--spec-sm);transition:all .12s}
+  .modal-opt:hover{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.08));
+    border-color:rgba(147,197,253,.35)}
+  .modal-opt .em{font-size:22px}
+  .modal-opt b{display:block;color:#fff;font-size:15px;font-weight:700}
+  .modal-opt span.sm{font-size:12px;color:rgba(255,255,255,.45)}
+
+  /* ── RESIDENTS ── */
+  .res-controls{display:flex;align-items:center;justify-content:space-between;
+    gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .res-sep{font-size:11px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(255,255,255,.38);
+    margin:20px 0 12px;display:flex;align-items:center;gap:10px}
+  .res-sep::after{content:'';flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,.1),transparent)}
+  .res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+  .res{background:var(--g-card);backdrop-filter:var(--blur);
+    -webkit-backdrop-filter:var(--blur);
+    border:1px solid var(--g-border);border-radius:22px;
+    padding:16px;box-shadow:var(--elev-1);position:relative;overflow:hidden}
+  .res::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+    pointer-events:none}
+  .res.inactive{opacity:.35;filter:grayscale(.7)}
+  .res .rh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .res .ava{width:38px;height:38px;border-radius:50%;
+    background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.08));
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;flex:0 0 auto;
+    border:1px solid rgba(255,255,255,.22);box-shadow:var(--spec-sm)}
+  .res .rn{font-weight:700;font-size:14px;line-height:1.2;color:#fff}
+  .res .rt{font-size:11px;color:rgba(255,255,255,.42);margin-top:1px}
+  .res .ux{font-size:11px;font-weight:600;color:rgba(255,255,255,.42)}
+  .res .rv{font-size:23px;font-weight:800;color:var(--gelir);
+    letter-spacing:-.02em;text-shadow:0 0 20px rgba(74,222,128,.4)}
+  .res .rv small{font-size:13px;color:rgba(255,255,255,.45);font-weight:500;margin-left:3px}
+  .res .rbar{height:4px;border-radius:3px;
+    background:rgba(255,255,255,.1);margin-top:12px;overflow:hidden}
+  .res .rbar i{display:block;height:100%;background:var(--brass);border-radius:3px;
+    box-shadow:0 0 8px rgba(147,197,253,.5)}
+  .res.inactive .rv{color:rgba(255,255,255,.42);text-shadow:none}
+  .renm{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+    color:rgba(255,255,255,.5);cursor:pointer;font:inherit;font-size:12px;
+    font-weight:600;padding:5px 11px;border-radius:9px;
+    flex:0 0 auto;white-space:nowrap;box-shadow:var(--spec-sm);transition:all .1s}
+  .renm:hover{color:#fff;border-color:rgba(255,255,255,.25)}
+  .ux{font-size:11px;font-weight:600;color:rgba(255,255,255,.42)}
+
+  /* ── TOOLS / FOOTER ── */
+  .tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+  .tbtn{display:inline-flex;align-items:center;gap:6px;
+    background:var(--g-subtle);
+    backdrop-filter:var(--blur-sm);-webkit-backdrop-filter:var(--blur-sm);
+    border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.78);
+    font:inherit;font-size:13px;font-weight:600;
+    padding:9px 16px;border-radius:13px;cursor:pointer;
+    box-shadow:var(--spec-sm);transition:all .12s}
+  .tbtn:hover{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+    border-color:rgba(255,255,255,.25);color:#fff}
+  .tbtn.danger{color:var(--gider)}
+  .tbtn.on{background:linear-gradient(160deg,rgba(74,222,128,.2),rgba(74,222,128,.08));
+    color:var(--gelir);border-color:rgba(74,222,128,.28)}
+  #undoBtn:disabled{opacity:.25;cursor:default;pointer-events:none}
+  .foot{margin-top:26px;text-align:center;font-size:12px;
+    color:rgba(255,255,255,.28);line-height:1.8}
+  .foot b{color:rgba(255,255,255,.5)}
+
+  /* ── ARCHIVE BANNER ── */
+  #archiveBanner{
+    background:linear-gradient(160deg,rgba(252,211,77,.22),rgba(252,211,77,.1));
+    backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    border-bottom:1px solid rgba(252,211,77,.2);
+    color:var(--warn);text-align:center;padding:9px 16px;
+    font-size:13px;font-weight:600;position:sticky;top:0;z-index:60;
+    box-shadow:0 1px 0 rgba(252,211,77,.08)}
+  #archiveBanner button{margin-left:12px;
+    border:1px solid rgba(252,211,77,.35);
+    background:rgba(252,211,77,.1);color:var(--warn);
+    font:inherit;font-size:12px;font-weight:700;
+    padding:3px 10px;border-radius:7px;cursor:pointer}
+  .arch-readonly .addrow,.arch-readonly .del,.arch-readonly .seg,
+  .arch-readonly #addRow{display:none!important}
+
+  input[type=date],input[type=number]{color-scheme:dark}
+
+  /* ── GLOBAL INPUT OVERRIDES — tüm inputlar için karanlık mod ── */
+  input, select, textarea {
+    color: #fff !important;
+  }
+  input::placeholder, textarea::placeholder {
+    color: rgba(255,255,255,.3) !important;
+  }
+  /* browser autofill beyaz arka planı ezer */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px rgba(8,20,50,.9) inset !important;
+    -webkit-text-fill-color: #fff !important;
+    caret-color: #fff;
+  }
+  /* Modal içindeki inputlar — inline style'ı ezer */
+  .modal-card input,
+  .modal-card select {
+    background: rgba(255,255,255,.1) !important;
+    border: 1px solid rgba(255,255,255,.18) !important;
+    border-radius: 12px !important;
+    color: #fff !important;
+    outline: 0;
+  }
+  .modal-card input:focus,
+  .modal-card select:focus {
+    border-color: rgba(147,197,253,.55) !important;
+    box-shadow: 0 0 0 3px rgba(147,197,253,.12) !important;
+  }
+  .modal-card input::placeholder {
+    color: rgba(255,255,255,.3) !important;
+  }
+  /* iOS date input icon rengi */
+  input[type=date]::-webkit-calendar-picker-indicator {
+    filter: invert(1) opacity(.5);
+    cursor: pointer;
+  }
+
+  @media(max-width:680px){
+    .plate h1{font-size:22px}.balance .val{font-size:30px}
+    .kpis{gap:10px;margin-top:18px}
+    .kpi{padding:15px 16px}.kpi .k-val{font-size:23px}
+    .wrap{padding-bottom:60px}
+    .addrow .add-btn{flex:1}
+    .res-grid{grid-template-columns:1fr}
+    .card{border-radius:22px}.card-b{padding:14px 16px 18px}
+    .o1{width:400px;height:400px}.o2{width:350px;height:350px}
+    .o3{width:300px;height:300px}.o4,.o5{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="orbs" aria-hidden="true">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+  <div class="orb o5"></div>
+</div>
+
+<header class="mast">
+  <div class="mast-in">
+    <div class="plate">
+      <div class="eyebrow">Aidat &amp; Gider Defteri · <span id="yearBadge">2026</span></div>
+      <h1>Barış Sitesi</h1>
+      <div class="sub" id="mastsub">Aylık gelir–gider takibi · 12 hane · A &amp; B Blok</div>
+    </div>
+    <div class="balance" onclick="editHesap()" title="Gerçek bakiyeyi düzelt" style="cursor:pointer">
+      <div class="lbl">Hesapta ✎</div>
+      <div class="val num" id="balVal">—</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="kpis">
+    <div class="kpi gel"><div class="top"></div><div class="k-lbl">Toplam Gelir</div><div class="k-val num" id="kGel">—</div></div>
+    <div class="kpi gid"><div class="top"></div><div class="k-lbl">Toplam Gider</div><div class="k-val num" id="kGid">—</div></div>
+  </section>
+
+  <div class="tool-row">
+    <button class="search-btn" onclick="openSearch()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Tüm aylarda ara…</span>
+    </button>
+    <button class="search-btn chat-open" onclick="openChat()" title="Defter asistanı">
+      <span style="font-size:17px">💬</span><span>Asistan</span>
+    </button>
+  </div>
+
+  <section id="noticeBar" style="display:none"></section>
+
+  <section class="dues-banner" id="duesBanner"></section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Aylık Gelir &amp; Gider</h2>
+      <div class="chart-legend"><span><i style="background:var(--gelir)"></i>Gelir</span><span><i style="background:var(--gider)"></i>Gider</span></div>
+    </div>
+    <div class="card-b"><div class="chartbox"><svg class="chart" id="chart" viewBox="0 0 720 230" preserveAspectRatio="none"></svg></div></div>
+  </section>
+
+  <div style="margin-top:24px">
+    <div class="viewtabs">
+      <button id="tabDefter" class="on" onclick="setView('defter')">Aylık Defter</button>
+      <button id="tabSakin" onclick="setView('sakin')">Sakin Özeti</button>
+    </div>
+  </div>
+
+  <section class="card" id="viewDefter">
+    <div class="card-h">
+      <h2 id="defH">Defter</h2>
+      <button class="wa" onclick="openWA()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2Zm5.5 14.2c-.2.6-1.2 1.2-1.7 1.2-.4 0-1 .1-3.2-.9-2.7-1.2-4.4-4-4.5-4.2-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.2.2-.3.4-.1.7.2.3.8 1.3 1.7 2 .9.6 1.4.8 1.7.9.3.1.4.1.6-.1l.7-.8c.2-.2.3-.2.6-.1l1.9.9c.3.1.5.2.6.3.1.2.1.7-.1 1.3Z"/></svg>
+        WhatsApp'ta paylaş
+      </button>
+    </div>
+    <div class="card-b">
+      <div id="remBanner"></div>
+      <div class="months" id="months"></div>
+      <div class="msum" id="msum"></div>
+      <div id="unpaid"></div>
+
+      <div class="toolbar">
+        <div class="seg" id="seg">
+          <button data-f="Gelir" class="gOn">Gelir</button>
+          <button data-f="Gider">Gider</button>
+        </div>
+      </div>
+
+      <div class="addrow" id="addRow">
+        <div class="f-acik res-picker-wrap" id="resPickerWrap">
+          <input id="aAcik" class="res-picker-input" placeholder="Sakin seç…" autocomplete="off" readonly>
+          <div class="res-picker-drop" id="resPicker">
+            <input id="resSearch" class="res-picker-search" placeholder="🔍  Ara…" autocomplete="off">
+            <div id="resPickerList"></div>
+          </div>
+        </div>
+        <input class="f-tutar num" id="aTutar" type="number" inputmode="decimal" placeholder="Tutar">
+        <select class="f-tur" id="aTur"><option value="Gelir">Gelir</option><option value="Gider">Gider</option></select>
+        <button class="add-btn" onclick="addEntry()">+ Ekle</button>
+      </div>
+      <div id="unitSelector"></div>
+
+      <div style="overflow-x:auto;margin:0 -2px">
+      <table style="min-width:420px">
+        <thead><tr>
+          <th style="width:52px">Daire</th><th>Açıklama</th><th style="width:90px">Tarih</th>
+          <th class="r" style="width:130px">Tutar</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="viewSakin" style="display:none">
+    <div class="card-h"><h2>Sakin Bazında Ödemeler</h2><div class="hint">Her karttaki ✎ butonuyla sakin adını değiştirebilirsin</div></div>
+    <div class="card-b"><div id="resGrid"></div></div>
+  </section>
+
+  <div class="foot">
+    <div class="tools">
+      <button class="tbtn" id="undoBtn" onclick="undo()" disabled>↩ Geri al</button>
+      <button class="tbtn" onclick="openArchiveModal()">📚 Arşiv / Yeni Yıl</button>
+      <button class="tbtn" onclick="backup()">⤓ JSON yedek al</button>
+      <button class="tbtn" onclick="openRestore()">⤒ JSON geri yükle</button>
+      <input type="file" id="restoreFile" style="display:none">
+    </div>
+    <div id="lastBk" style="font-size:12px;opacity:.7;margin:-2px 0 10px"></div>
+    <b>Barış Sitesi</b> · <span id="footerYear">2026</span> kayıtları · Toplam <span class="num" id="fCount">—</span> işlem<br>
+    Kaynak: <span class="num">baris_sitesi_aidat_2026-guncel.xlsx</span> · Değişiklikler bu tarayıcıda saklanır
+  </div>
+</div>
+
+<!-- arşiv görüntüleme bandı -->
+<div id="archiveBanner" style="display:none;background:var(--brass);color:#fff;text-align:center;padding:8px 16px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:60">
+  📚 <span id="archiveBannerText"></span>
+  <button onclick="returnToCurrentYear()" style="margin-left:12px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:7px;cursor:pointer">← Aktif Yıla Dön</button>
+</div>
+
+<div class="modal" id="archiveModal" onclick="if(event.target===this)closeArchiveModal()">
+  <div class="modal-card" style="max-width:460px">
+    <button class="modal-x" onclick="closeArchiveModal()">×</button>
+    <h3>Yıl Yönetimi</h3>
+    <p class="modal-sub">Geçmiş yılları görüntüle ya da yeni yıla geç</p>
+    <div id="archiveList" style="margin-bottom:14px"></div>
+    <div style="border-top:1px solid var(--line);padding-top:14px">
+      <button class="add-btn" style="width:100%" onclick="archiveAndNewYear()">📦 <span id="archiveBtnLabel">2026'yı Arşivle ve 2027'ye Geç</span></button>
+      <p style="font-size:11.5px;color:var(--txt-soft);margin:8px 0 8px;line-height:1.5">Mevcut yılın verileri bu tarayıcıda saklanır. Başka bir cihaza/tarayıcıya geçerken JSON yedek al ya da aşağıdaki veri gömülü HTML kopyasını indir.</p>
+      <button class="tbtn" style="width:100%;justify-content:center" onclick="saveAsHTML();closeArchiveModal()">💾 Veri gömülü HTML kopyası indir</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="waModal" onclick="if(event.target===this)closeWA()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeWA()">×</button>
+    <h3>WhatsApp'ta paylaş</h3>
+    <p class="modal-sub">Hangi özeti göndermek istiyorsun?</p>
+    <button class="modal-opt" onclick="shareWA('ay')">
+      <span class="em">📅</span><span><b id="waAyTitle">Aylık özet</b><span class="sm">Seçili ayın gelir, gider ve kalanı</span></span></button>
+    <button class="modal-opt" onclick="shareWA('yil')">
+      <span class="em">📊</span><span><b>Yıllık özet</b><span class="sm">Tüm yılın gelir, gider, kâr ve bakiyesi</span></span></button>
+  </div>
+</div>
+
+<div class="modal" id="amtModal" onclick="if(event.target===this)closeAmt()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeAmt()">×</button>
+    <h3>Tutar düzelt</h3>
+    <p class="modal-sub" id="amtSub"></p>
+    <input type="number" id="amtInput" inputmode="decimal" min="0" step="0.01"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;background:rgba(255,255,255,.1);color:#fff;outline:0">
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="tbtn" style="flex:1;justify-content:center" onclick="closeAmt()">İptal</button>
+      <button class="add-btn" style="flex:1" onclick="saveAmt()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="duesModal" onclick="if(event.target===this)closeDues()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeDues()">×</button>
+    <h3>Aylık Aidat</h3>
+    <p class="modal-sub">Daire başı aylık aidat. Yeni tutar seçilen aydan itibaren geçerli olur; önceki aylar eski tutarıyla kalır. 2 daireli sakinlerde otomatik 2×.</p>
+    <div id="duesSched" style="margin-bottom:12px"></div>
+    <div style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:6px">Yeni tutar / güncelleme</div>
+    <input type="number" id="duesInput" inputmode="decimal" min="1" step="50" placeholder="Örn. 2000"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:13px 14px;font:inherit;font-size:18px;font-weight:700;outline:0;margin-bottom:10px">
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <select id="duesMonth" style="flex:1.3;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;font:inherit;background:rgba(255,255,255,.07);outline:0"></select>
+      <select id="duesYear" style="flex:1;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;font:inherit;background:rgba(255,255,255,.07);outline:0"></select>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="tbtn" style="flex:1;justify-content:center" onclick="closeDues()">Kapat</button>
+      <button class="add-btn" style="flex:2" onclick="saveDuesUI()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="chatModal" onclick="if(event.target===this)closeChat()">
+  <div class="modal-card" style="max-width:520px">
+    <button class="modal-x" onclick="closeChat()">×</button>
+    <h3>💬 Defter Asistanı</h3>
+    <p class="modal-sub" style="margin-bottom:12px">Çevrimdışı çalışır; yalnızca bu defterdeki verilerle cevap verir.</p>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="chat-chips" id="chatChips"></div>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="chatInput" autocomplete="off" placeholder="Örn. Temmuz'da kim ödemedi?"
+        style="flex:1;min-width:0;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;outline:0">
+      <button class="add-btn" style="flex:none;width:auto;padding:0 16px" onclick="sendChat()">Gönder</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="searchModal" onclick="if(event.target===this)closeSearch()">
+  <div class="modal-card" style="max-width:560px">
+    <button class="modal-x" onclick="closeSearch()">×</button>
+    <h3>Ara</h3>
+    <p class="modal-sub" id="searchSub">Açıklama, tarih veya tutar. Birden fazla kelime girersen hepsi eşleşmeli.</p>
+    <input type="search" id="searchInput" autocomplete="off" placeholder="Örn. Hasan, tamir, 1500, 12.07…"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:13px 14px;font:inherit;font-size:16px;outline:0;margin-bottom:6px">
+    <div class="s-sum" id="searchSum"></div>
+    <div class="hist-list" id="searchList" style="max-height:52vh"></div>
+  </div>
+</div>
+
+<div class="modal" id="backupModal" onclick="if(event.target===this)closeBackup()">
+  <div class="modal-card" style="max-width:460px">
+    <button class="modal-x" onclick="closeBackup()">×</button>
+    <h3>⤓ Yedek</h3>
+    <p class="modal-sub">Kayıtlar, sakin listesi, aidat takvimi ve bakiye tek dosyada.</p>
+    <div class="hist-sum" id="bkSum"></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="add-btn" style="width:100%" onclick="bkDownload()">⤓ Dosya olarak indir</button>
+      <button class="tbtn" id="bkShareBtn" style="display:none;width:100%;justify-content:center" onclick="bkShare()">📤 Paylaş (WhatsApp, Drive, Dosyalar…)</button>
+      <button class="tbtn" style="width:100%;justify-content:center" onclick="bkCopy()">📋 Metni kopyala</button>
+    </div>
+    <div id="bkMsg"></div>
+    <details id="bkDet"><summary>İndirme/kopyalama olmuyorsa: metni elle al</summary>
+      <textarea id="bkText" readonly rows="5" onclick="this.select()"></textarea></details>
+  </div>
+</div>
+
+<div class="modal" id="restoreModal" onclick="if(event.target===this)closeRestore()">
+  <div class="modal-card" style="max-width:460px">
+    <button class="modal-x" onclick="closeRestore()">×</button>
+    <h3>⤒ Yedekten geri yükle</h3>
+    <div id="rsPick">
+      <p class="modal-sub">Yedek dosyası (.json), eski "HTML yedeği" dosyası veya kopyalanmış yedek metni. Dosya türü fark etmez.</p>
+      <button class="add-btn" style="width:100%;margin-bottom:14px" onclick="restoreFile.click()">📂 Dosya seç</button>
+      <div style="font-size:12px;color:rgba(255,255,255,.55);margin-bottom:6px">veya yedek metnini buraya yapıştır</div>
+      <textarea id="rsText" rows="5" placeholder='{ "_app": "baris-sitesi", … }'></textarea>
+      <button class="tbtn" style="width:100%;justify-content:center;margin-top:10px" onclick="restorePasted()">⤒ Yapıştırılan metinden geri yükle</button>
+    </div>
+    <div id="rsConfirm" style="display:none">
+      <p class="modal-sub" id="rsTitle" style="margin-bottom:12px"></p>
+      <div class="hist-sum" id="rsSum"></div>
+      <div id="rsNotes"></div>
+      <div id="rsMergeBox"></div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="tbtn" style="flex:1;justify-content:center" onclick="rsCancel()">Vazgeç</button>
+        <button class="add-btn" id="rsApplyBtn" style="flex:2" onclick="rsApply()">✓ Geri yükle</button>
+      </div>
+    </div>
+    <div id="rsDone" style="display:none">
+      <button class="add-btn" style="width:100%;margin-top:14px" onclick="closeRestore()">Tamam</button>
+    </div>
+    <div id="rsMsg"></div>
+  </div>
+</div>
+
+<div class="modal" id="histModal" onclick="if(event.target===this)closeHist()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeHist()">×</button>
+    <h3 id="histTitle">Ödeme Geçmişi</h3>
+    <p class="modal-sub" id="histSub"></p>
+    <div class="hist-years" id="histYears"></div>
+    <div class="hist-sum" id="histSum"></div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+
+<div class="modal" id="hesapModal" onclick="if(event.target===this)closeHesap()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeHesap()">×</button>
+    <h3>Gerçek bakiyeyi güncelle</h3>
+    <p class="modal-sub">Bankanızdaki/kasanızdaki gerçek tutarı girin. Hesap bakiyesi buna göre ayarlanır.</p>
+    <input type="number" id="hesapInput" inputmode="decimal" step="0.01" min="0"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:13px 14px;font:inherit;font-size:18px;font-weight:700;outline:0;margin-bottom:16px">
+    <div style="display:flex;gap:8px">
+      <button class="tbtn" style="flex:1;justify-content:center" onclick="closeHesap()">İptal</button>
+      <button class="add-btn" style="flex:2" onclick="saveHesap()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="newResModal" onclick="if(event.target===this)closeNewRes()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeNewRes()">×</button>
+    <h3>Yeni Sakin Ekle</h3>
+    <p class="modal-sub">Ad soyad ve daire numarasını gir (örn. A7, B7)</p>
+    <input type="text" id="newResName" autocomplete="off" placeholder="Ad Soyad"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;background:rgba(255,255,255,.1);color:#fff;outline:0;margin-bottom:10px">
+    <input type="text" id="newResUid" autocomplete="off" placeholder="Daire no (örn. B7)"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;background:rgba(255,255,255,.1);color:#fff;outline:0;margin-bottom:14px">
+    <div style="display:flex;gap:8px">
+      <button class="tbtn" style="flex:1;justify-content:center" onclick="closeNewRes()">İptal</button>
+      <button class="add-btn" style="flex:1" onclick="saveNewRes()">Ekle</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" onclick="if(event.target===this)closeName()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeName()">×</button>
+    <h3>Sakin adını değiştir</h3>
+    <p class="modal-sub" id="nameSub"></p>
+    <input type="text" id="nameInput" autocomplete="off"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;background:rgba(255,255,255,.1);color:#fff;outline:0">
+    <p style="font-size:11.5px;color:var(--txt-soft);margin:9px 0 0;line-height:1.5">Geçmiş ödemeler eski adıyla kalır. Yeni ad yalnızca ödenmemiş aylarda ve bundan sonraki kayıtlarda görünür.</p>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="tbtn" style="flex:1;justify-content:center" onclick="closeName()">İptal</button>
+      <button class="add-btn" style="flex:1" onclick="saveName()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="dateModal" onclick="if(event.target===this)closeDate()">
+  <div class="modal-card">
+    <button class="modal-x" onclick="closeDate()">×</button>
+    <h3>Tarih düzelt</h3>
+    <p class="modal-sub" id="dateSub"></p>
+    <input type="date" id="dateInput" min="2024-01-01" max="2027-12-31"
+      style="width:100%;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 13px;font:inherit;font-size:15px;background:rgba(255,255,255,.1);color:#fff;outline:0">
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="tbtn" style="flex:1;justify-content:center" onclick="closeDate()">İptal</button>
+      <button class="add-btn" style="flex:1" onclick="saveDate()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = {"summary": [{"ay": "Ocak", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Şubat", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Mart", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Nisan", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Mayıs", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Haziran", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Temmuz", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Ağustos", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Eylül", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Ekim", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Kasım", "gelir": 0, "gider": 0, "kar": 0}, {"ay": "Aralık", "gelir": 0, "gider": 0, "kar": 0}], "totals": {"gelir": 0, "gider": 0, "kar": 0, "hesapta": 0}, "months": {"Ocak": [], "Şubat": [], "Mart": [], "Nisan": [], "Mayıs": [], "Haziran": [], "Temmuz": [], "Ağustos": [], "Eylül": [], "Ekim": [], "Kasım": [], "Aralık": []}};
+const BASE_DATA = JSON.parse(JSON.stringify(DATA.months)); // orijinal Excel verisi — arşiv dönüşü için
+const MONTHS=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const DEFAULT_ROSTER=[
+  {name:"Şaban Solmaz",  unitIds:["A1"], aliases:[],              active:true},
+  {name:"Halil Kılıç",   unitIds:["A2","A3"], aliases:[],         active:true},
+  {name:"Hasan Kılıç",   unitIds:["A4","B4"], aliases:[],         active:true},
+  {name:"Bünyamin Kılıç",unitIds:["A5"], aliases:[],              active:true},
+  {name:"Hüseyin Kılıç", unitIds:["A6"], aliases:[],              active:true},
+  {name:"Ahmet Otar",    unitIds:["B1"], aliases:[],              active:true},
+  {name:"Levent Güner",  unitIds:["B2"], aliases:[],              active:true},
+  {name:"Ergül Üçtepe",  unitIds:["B3"], aliases:["Ergün Üçtepe"],active:true},
+  {name:"Fahreddin Kılıç",unitIds:["B5"],aliases:[],              active:true},
+  {name:"Zakir Çakır",   unitIds:["B6"], aliases:[],              active:true}
+];
+let ROSTER=DEFAULT_ROSTER.map(r=>({...r}));
+const ROSTER_KEY='baris_roster_v2';
+function loadRoster(){try{const s=localStorage.getItem(ROSTER_KEY);if(s){const a=JSON.parse(s);
+  if(Array.isArray(a)&&a.length)ROSTER=a.map(r=>({
+    name:r.name,
+    unitIds:Array.isArray(r.unitIds)?r.unitIds:(r.units>1?Array.from({length:r.units},(_,i)=>`?${i+1}`):['?']),
+    aliases:Array.isArray(r.aliases)?r.aliases:[],
+    active:r.active!==false
+  }));}}catch(e){}}
+function saveRoster(){try{localStorage.setItem(ROSTER_KEY,JSON.stringify(ROSTER));}catch(e){}}
+const matchRoster=a=>ROSTER.find(r=>[r.name,...r.aliases].some(nm=>nm&&a.startsWith(nm)));
+const rUnits=r=>r.unitIds?r.unitIds.length:(r.units||1);
+const TOTAL_HANE=()=>ROSTER.filter(r=>r.active!==false).reduce((a,r)=>a+rUnits(r),0);
+
+/* ---- undo stack ---- */
+const UNDO_LIMIT=20;
+const undoStack=[];
+function pushUndo(){
+  undoStack.push({months:JSON.parse(JSON.stringify(DATA.months)),roster:JSON.parse(JSON.stringify(ROSTER))});
+  if(undoStack.length>UNDO_LIMIT)undoStack.shift();
+  updateUndoBtn();
+}
+function undo(){
+  if(!undoStack.length)return;
+  const snap=undoStack.pop();
+  DATA.months=snap.months;
+  ROSTER.length=0;snap.roster.forEach(r=>ROSTER.push(r));
+  save();saveRoster();renderAll();updateUndoBtn();
+}
+function updateUndoBtn(){const b=document.getElementById('undoBtn');if(b){b.disabled=!undoStack.length;}}
+/* ---- yıl yönetimi ---- */
+let ACTIVE_YEAR = 2026;
+let IS_ARCHIVE_VIEW = false;
+const VERSION = 'v2.4';
+const BASE_YEAR = 2026;          // bu HTML'in kaynak yılı
+const BASE_HESAP = 0;    // başlangıç bakiyesi (veri yedekten yüklenir)
+let HESAP_BASE = BASE_HESAP;
+let ADJUST = DATA.totals.kar - HESAP_BASE;
+const ADJUST_INIT = ADJUST;   // taban yıl için kayıtlı ayar yoksa dönüş değeri
+
+function yearStoreKey(y){ return `baris_${y}_v2`; }
+function archiveKey(y){ return `baris_archive_${y}`; }
+
+function initYear(){
+  try{
+    const y=parseInt(localStorage.getItem('baris_active_year'));
+    if(y&&y>=BASE_YEAR){ ACTIVE_YEAR=y; }
+    const hb=parseFloat(localStorage.getItem(`baris_hesap_${ACTIVE_YEAR}`));
+    if(!isNaN(hb)) HESAP_BASE=hb;
+    else if(ACTIVE_YEAR!==BASE_YEAR) HESAP_BASE=0;
+    // ADJUST'ı localStorage'dan yükle — bu sayede kayıtlar eklendikçe bakiye doğru kalır
+    const adj=parseFloat(localStorage.getItem(`baris_adjust_${ACTIVE_YEAR}`));
+    if(!isNaN(adj)) ADJUST=adj;
+    // else: ADJUST başlangıç değeriyle (DATA.totals.kar - HESAP_BASE) kalır,
+    //       calibrateAdjust() ilk saveHesap() veya yıl geçişinde düzeltir
+  }catch(e){}
+}
+
+const STORE_KEY_OLD='baris_2026_v2';
+const STORE_KEY='baris_2026_v2';   // eski uyumluluk için sabit, load/save fonksiyonları dinamik
+/* Aidat takvimi: [{y,m,amount}] — (y,m) ayından itibaren geçerli, daire başı aylık TL.
+   Geçmiş aylar eski tutarını korur; ileri tarihli güncelleme eklenebilir. */
+const DEFAULT_DUES=1500;   // 2026 yılında kararlaştırılan aidat
+let DUES_SCHED=[{y:BASE_YEAR,m:0,amount:DEFAULT_DUES}];
+function dkey(y,m){return y*12+m;}
+function loadDues(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('baris_dues_sched'));
+    if(Array.isArray(raw)&&raw.length){DUES_SCHED=raw.filter(e=>e&&e.amount>0).sort((a,b)=>dkey(a.y,a.m)-dkey(b.y,b.m));if(DUES_SCHED.length)return;}
+    const legacy=parseFloat(localStorage.getItem(`baris_dues_${BASE_YEAR}`));   // v1.9 tek değer
+    DUES_SCHED=[{y:BASE_YEAR,m:0,amount:legacy>0?legacy:DEFAULT_DUES}];
+  }catch(e){DUES_SCHED=[{y:BASE_YEAR,m:0,amount:DEFAULT_DUES}];}
+}
+function saveDues(){try{localStorage.setItem('baris_dues_sched',JSON.stringify(DUES_SCHED));}catch(e){}}
+function duesAt(y,m){   // y: yıl, m: 0-11
+  const k=dkey(y,m);let a=DUES_SCHED[0].amount;
+  for(const e of DUES_SCHED){if(dkey(e.y,e.m)<=k)a=e.amount;else break;}
+  return a;
+}
+function duesOf(monthName){return duesAt(ACTIVE_YEAR,MONTHS.indexOf(monthName));}
+
+const fmt=(n,dec=false)=>new Intl.NumberFormat('tr-TR',dec?{minimumFractionDigits:0,maximumFractionDigits:2}:{maximumFractionDigits:0}).format(n);
+const TL=n=>fmt(n,true);
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let curMonth=detectActiveMonth(), curFilter='Gelir';
+
+/* ---- storage ---- */
+function load(){
+  try{localStorage.removeItem('baris_2026_v1');}catch(e){}
+  try{const s=localStorage.getItem(yearStoreKey(ACTIVE_YEAR));if(s)Object.assign(DATA.months,JSON.parse(s));}catch(e){}
+}
+function save(){
+  if(IS_ARCHIVE_VIEW)return;
+  try{localStorage.setItem(yearStoreKey(ACTIVE_YEAR),JSON.stringify(DATA.months));removeNotice('store');}
+  catch(e){addNotice('store','warn',STORE_WARN);}
+}
+
+function detectActiveMonth(){
+  // Önce sistem tarihinin ayını dön
+  const currentMonth=MONTHS[new Date().getMonth()];
+  if(MONTHS.includes(currentMonth)) return currentMonth;
+  // Yedek: son gider kaydı olan ay
+  for(let i=MONTHS.length-1;i>=0;i--){if((DATA.months[MONTHS[i]]||[]).some(x=>x.tip==='Gider'))return MONTHS[i];}
+  return MONTHS[0];
+}
+
+/* ---- derive totals from (editable) data ---- */
+function recompute(){
+  DATA.summary=MONTHS.map(m=>{
+    const e=DATA.months[m]||[];
+    const g=e.filter(x=>x.tip==='Gelir').reduce((a,x)=>a+x.fiyat,0);
+    const x=e.filter(x=>x.tip==='Gider').reduce((a,c)=>a+c.fiyat,0);
+    return {ay:m,gelir:g,gider:x,kar:g-x};
+  });
+  const tg=DATA.summary.reduce((a,d)=>a+d.gelir,0), tx=DATA.summary.reduce((a,d)=>a+d.gider,0);
+  // ADJUST sabit — sadece calibrateAdjust() tarafından güncellenir
+  DATA.totals={gelir:tg,gider:tx,kar:tg-tx,hesapta:(tg-tx)-ADJUST};
+}
+
+/* ADJUST'ı yalnızca şu anki veri + HESAP_BASE temelinde hesapla.
+   Sayfa yükü, yıl geçişi veya geri yüklemeden sonra bir kez çağrılır. */
+function calibrateAdjust(noPersist){
+  let g=0,x=0;
+  MONTHS.forEach(m=>(DATA.months[m]||[]).forEach(e=>{
+    if(e.tip==='Gelir') g+=e.fiyat; else x+=e.fiyat;
+  }));
+  ADJUST=(g-x)-HESAP_BASE;
+  if(!noPersist){try{localStorage.setItem(`baris_adjust_${ACTIVE_YEAR}`,ADJUST);}catch(e){}}
+}
+
+function renderAll(){
+  recompute();renderTop();renderChart();renderMonths();renderMonthSummary();renderDuesBanner();renderUnpaid();renderRows();renderResidents();tick();renderLastBk();
+  // arşiv görüntülemede düzenleme araçlarını gizle
+  const def=document.getElementById('viewDefter');
+  if(def)def.classList.toggle('arch-readonly',IS_ARCHIVE_VIEW);
+}
+
+function renderTop(){
+  const t=DATA.totals;
+  balVal.innerHTML=TL(t.hesapta)+' <small>TL</small>';
+  kGel.innerHTML=fmt(t.gelir)+' <small>TL</small>';
+  kGid.innerHTML=fmt(t.gider)+' <small>TL</small>';
+  let c=0;MONTHS.forEach(m=>c+=(DATA.months[m]||[]).length);fCount.textContent=c;
+}
+
+function renderChart(){
+  const W=720,H=230,padL=46,padR=12,padT=14,padB=34,iw=W-padL-padR,ih=H-padT-padB,s=DATA.summary;
+  const max=Math.max(1,...s.map(d=>Math.max(d.gelir,d.gider))),niceMax=Math.max(10000,Math.ceil(max/10000)*10000);
+  const y=v=>padT+ih-(v/niceMax)*ih,groupW=iw/s.length,barW=Math.min(15,groupW*0.30),gap=3;let g='';
+  for(let i=0;i<=4;i++){const val=niceMax/4*i,yy=y(val);
+    g+=`<line class="grid-l" x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}"/>`;
+    g+=`<text class="axis-lbl" x="${padL-6}" y="${yy+3}" text-anchor="end">${fmt(val/1000)}b</text>`;}
+  s.forEach((d,i)=>{const cx=padL+groupW*i+groupW/2,x1=cx-barW-gap/2,x2=cx+gap/2;
+    g+=`<rect class="bar" x="${x1}" y="${y(d.gelir)}" width="${barW}" height="${Math.max(ih-(y(d.gelir)-padT),0)}" rx="2.5" fill="var(--gelir)" data-i="${i}"/>`;
+    g+=`<rect class="bar" x="${x2}" y="${y(d.gider)}" width="${barW}" height="${Math.max(ih-(y(d.gider)-padT),0)}" rx="2.5" fill="var(--gider)" data-i="${i}"/>`;
+    g+=`<text class="axis-lbl" x="${cx}" y="${H-padB+16}" text-anchor="middle">${MONTHS[i].slice(0,3)}</text>`;});
+  chart.innerHTML=g;
+  chart.querySelectorAll('.bar').forEach(b=>{
+    b.addEventListener('mousemove',ev=>{const d=DATA.summary[+b.dataset.i];
+      tip.innerHTML=`<div style="font-weight:700;margin-bottom:4px">${d.ay}</div>`+
+        `<div class="r"><span><b>Gelir</b></span><span class="num">${TL(d.gelir)} TL</span></div>`+
+        `<div class="r"><span><b>Gider</b></span><span class="num">${TL(d.gider)} TL</span></div>`+
+        `<div class="r"><span><b>Kalan</b></span><span class="num">${TL(d.kar)} TL</span></div>`;
+      tip.style.opacity='1';tip.style.left=Math.min(ev.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(ev.clientY+14)+'px';});
+    b.addEventListener('mouseleave',()=>tip.style.opacity='0');
+    b.addEventListener('click',()=>{setView('defter');selectMonth(MONTHS[+b.dataset.i]);viewDefter.scrollIntoView({behavior:'smooth',block:'start'});});
+  });
+}
+
+function renderMonths(){
+  months.innerHTML=MONTHS.map(m=>`<button data-m="${m}" class="${m===curMonth?'on':''}">${m}</button>`).join('');
+  months.querySelectorAll('button').forEach(b=>b.onclick=()=>selectMonth(b.dataset.m));
+}
+function selectMonth(m){curMonth=m;renderMonths();renderMonthSummary();renderUnpaid();renderRows();}
+
+function renderMonthSummary(){
+  const e=DATA.months[curMonth]||[];
+  const g=e.filter(x=>x.tip==='Gelir').reduce((a,x)=>a+x.fiyat,0);
+  const x=e.filter(x=>x.tip==='Gider').reduce((a,c)=>a+c.fiyat,0);
+  defH.textContent=curMonth+' Defteri';
+  msum.innerHTML=`<div class="pill g"><span class="pl">${curMonth} Geliri</span><span class="pv num">${TL(g)} TL</span></div>
+    <div class="pill x"><span class="pl">${curMonth} Gideri</span><span class="pv num">${TL(x)} TL</span></div>
+    <div class="pill"><span class="pl">Kalan</span><span class="pv num">${TL(g-x)} TL</span></div>`;
+}
+
+const expandedGroups=new Set();
+function toggleGroup(key){expandedGroups.has(key)?expandedGroups.delete(key):expandedGroups.add(key);renderRows();}
+
+function renderRows(){
+  let list=(DATA.months[curMonth]||[]).map((r,idx)=>({...r,_idx:idx})).filter(r=>r.tip===curFilter);
+  const g=curFilter==='Gelir';
+
+  /* ── Gelir: ödeyenler (gruplu) + ödemeyenler alt bölüm ── */
+  let bodyHtml='', paidSum=0, paidCount=0;
+
+  if(g){
+    /* orijinal sırayı koru — ilk görünme pozisyonuna göre slot oluştur */
+    const activeRes=ROSTER.filter(r=>r.active!==false);
+    const slotMap=new Map();
+    const slots=[];
+    list.forEach(r=>{
+      const res=activeRes.find(x=>[x.name,...x.aliases].some(nm=>nm&&r.aciklama.startsWith(nm)));
+      if(res){
+        if(!slotMap.has(res)){slotMap.set(res,slots.length);slots.push({type:'group',res,entries:[]});}
+        slots[slotMap.get(res)].entries.push(r);
+      } else {
+        slots.push({type:'single',entry:r});
+      }
+    });
+
+    slots.forEach(slot=>{
+      const isSingle=slot.type==='single'||(slot.type==='group'&&slot.entries.length===1);
+      if(isSingle){
+        const r=slot.type==='single'?slot.entry:slot.entries[0];
+        const res=slot.type==='group'?slot.res:null;
+        const unitLabel=res&&res.unitIds?res.unitIds[0]:'—';
+        paidSum+=r.fiyat;paidCount++;
+        bodyHtml+=`<tr>
+          <td class="num t-date uid">${unitLabel}</td>
+          <td>${esc(displayAciklama(r.aciklama))}</td>
+          <td class="t-date num">${dateCell(r.tarih,r._idx)}</td>
+          <td class="r amt num g"><span title="Tutarı düzelt" style="cursor:pointer" onclick="editAmount(${r._idx})">+${TL(r.fiyat)} TL</span> <button class="del" onclick="delEntry(${r._idx})">×</button></td>
+        </tr>`;
+      } else {
+        const {res,entries}=slot;
+        const total=entries.reduce((a,r)=>a+r.fiyat,0);
+        const units=rUnits(res), expected=duesOf(curMonth)*units;
+        const fullyPaid=total>=expected;
+        const unitLabel=(res.unitIds||[]).join(' · ');
+        const key=curMonth+':'+res.name;
+        const open=expandedGroups.has(key);
+        paidSum+=total;paidCount++;
+        bodyHtml+=`<tr class="grp-head" onclick="toggleGroup('${key.replace(/'/g,"\\'")}')">
+          <td class="num t-date uid"><span class="grp-arrow">${open?'▾':'▸'}</span> ${unitLabel}</td>
+          <td><strong>${esc(res.name)}</strong> <span class="grp-meta">${entries.length} ödeme</span></td>
+          <td class="t-date">—</td>
+          <td class="r amt num g">+${TL(total)} TL ${fullyPaid?'<span class="tag g" style="font-size:10px">Tam</span>':'<span class="tag" style="background:#FEF3CD;color:#92640A;font-size:10px">Kısmi</span>'}</td>
+        </tr>`;
+        if(open){
+          entries.forEach((r,ci)=>{
+            const uid=res.unitIds?(res.unitIds.find(u=>r.aciklama.includes(u))||res.unitIds[ci]||res.unitIds[0]):`${ci+1}`;
+            bodyHtml+=`<tr class="grp-child">
+              <td class="num t-date uid" style="padding-left:14px">${uid}</td>
+              <td style="padding-left:22px">${esc(displayAciklama(r.aciklama))}</td>
+              <td class="t-date num">${dateCell(r.tarih,r._idx)}</td>
+              <td class="r amt num g"><span title="Tutarı düzelt" style="cursor:pointer" onclick="event.stopPropagation();editAmount(${r._idx})">+${TL(r.fiyat)} TL</span> <button class="del" onclick="event.stopPropagation();delEntry(${r._idx})">×</button></td>
+            </tr>`;
+          });
+        }
+      }
+    });
+    /* ödemeyenler alt bölümü */
+    const amtPaid=new Map();
+    const active=ROSTER.filter(r=>r.active!==false);
+    active.forEach(r=>amtPaid.set(r,0));
+    (DATA.months[curMonth]||[]).forEach(en=>{if(en.tip!=='Gelir')return;const r=matchRoster(en.aciklama);if(r&&r.active!==false)amtPaid.set(r,(amtPaid.get(r)||0)+en.fiyat);});
+    const dueNow=duesOf(curMonth);
+    const missing=active.filter(r=>(amtPaid.get(r)||0)<dueNow*rUnits(r));
+    if(missing.length){
+      bodyHtml+=`<tr class="sep-row"><td colspan="4">Ödenmedi (${missing.length} kişi)</td></tr>`;
+      bodyHtml+=missing.map(r=>{
+        const paid=amtPaid.get(r)||0,expected=dueNow*rUnits(r),partial=paid>0;
+        const amtLbl=partial?`${TL(paid)} / ${TL(expected)} TL`:'Ödenmedi';
+        const badgeCls=partial?'style="background:#FEF3CD;color:#92640A;border:1px solid #F0D070"':'';
+        const uids=(r.unitIds||[]).join(' · ');
+        return `<tr class="unpaid-row">
+          <td class="num t-date uid">${uids||'—'}</td>
+          <td>${esc(r.name)}</td>
+          <td class="t-date">—</td>
+          <td class="r"><span class="unpaid-badge" ${badgeCls}>${amtLbl}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+  } else {
+    /* Gider modu: normal tablo */
+    list.forEach((r,i)=>{
+      paidSum+=r.fiyat;paidCount++;
+      bodyHtml+=`<tr>
+        <td class="num t-date">${paidCount}</td>
+        <td>${esc(displayAciklama(r.aciklama))}</td>
+        <td class="t-date num">${dateCell(r.tarih,r._idx)}</td>
+        <td class="r amt num x"><span title="Tutarı düzelt" style="cursor:pointer" onclick="editAmount(${r._idx})">−${TL(r.fiyat)} TL</span> <button class="del" onclick="delEntry(${r._idx})">×</button></td>
+      </tr>`;
+    });
+  }
+
+  if(!bodyHtml){
+    rows.innerHTML=`<tr><td colspan="4" class="empty">Bu ayda ${curFilter.toLowerCase()} kaydı yok. Yukarıdan ekleyebilirsin.</td></tr>`;
+    tfoot.innerHTML='';return;
+  }
+  rows.innerHTML=bodyHtml;
+  tfoot.innerHTML=paidCount?`<tr><td></td><td>${paidCount} ${curFilter.toLowerCase()} kaydı</td><td></td>
+    <td class="r num ${g?'amt g':'amt x'}">${g?'+':'−'}${TL(paidSum)} TL</td></tr>`:'';
+}
+
+
+
+function dateMonth(s){const m=String(s||'').match(/^\s*\d{1,2}\D(\d{1,2})\D/);return m?+m[1]:0;}
+function dateCell(tarih,idx){
+  const sheetM=MONTHS.indexOf(curMonth)+1, dm=dateMonth(tarih);
+  const warn=(dm&&dm!==sheetM)?' warn':'';
+  const title=warn?` title="Bu ayın (${curMonth}) dışında bir tarih — kontrol et"`:'';
+  return `<span class="dcell${warn}"${title} onclick="editDate(${idx})">${esc(tarih)||'— tarih ekle'}<span class="pen">✎</span></span>`;
+}
+let dateIdx=null;
+function editDate(idx){
+  const r=(DATA.months[curMonth]||[])[idx];if(!r)return;
+  dateIdx=idx;
+  dateSub.textContent=`${r.aciklama} · ${r.tip} · ${TL(r.fiyat)} TL`;
+  dateInput.value=toISO(r.tarih)||(`${ACTIVE_YEAR}-${String(MONTHS.indexOf(curMonth)+1).padStart(2,'0')}-01`);
+  dateModal.classList.add('open');
+}
+function closeDate(){dateModal.classList.remove('open');dateIdx=null;}
+function saveDate(){
+  if(dateIdx==null)return;
+  const v=dateInput.value,r=(DATA.months[curMonth]||[])[dateIdx];
+  if(r&&v){pushUndo();const[Y,M,D]=v.split('-');r.tarih=`${D}.${M}.${Y}`;save();}
+  closeDate();renderAll();
+}
+function toISO(s){
+  const m=String(s||'').match(/(\d{1,2})\D(\d{1,2})\D(\d{2,4})/);
+  if(!m)return '';
+  let[,d,mo,y]=m;if(y.length<4)y='20'+y.slice(-2);
+  return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+}
+
+/* ---- tutar düzeltme (yönetici) ---- */
+let amtIdx=null;
+function editAmount(idx){
+  const r=(DATA.months[curMonth]||[])[idx];if(!r)return;
+  amtIdx=idx;
+  amtSub.textContent=`${r.aciklama} · ${r.tip} · ${r.tarih||'tarih yok'}`;
+  amtInput.value=r.fiyat;
+  amtModal.classList.add('open');setTimeout(()=>amtInput.focus(),50);
+}
+function closeAmt(){amtModal.classList.remove('open');amtIdx=null;}
+function saveAmt(){
+  if(amtIdx==null)return;
+  const v=parseFloat(String(amtInput.value).replace(',','.')),r=(DATA.months[curMonth]||[])[amtIdx];
+  if(r&&v>=0){pushUndo();r.fiyat=v;save();}
+  closeAmt();renderAll();
+}
+
+/* ---- sakin adı değiştirme: geçmiş ödemeler eski adla kalır, yeni ad ödenmemiş aylarda geçerli ---- */
+let nameIdx=null;
+function editName(i){
+  const r=ROSTER[i];if(!r)return;
+  nameIdx=i;
+  nameSub.textContent=`Mevcut ad: ${r.name}`;
+  nameInput.value=r.name;
+  nameModal.classList.add('open');
+  setTimeout(()=>{nameInput.focus();nameInput.select();},50);
+  nameInput.onkeydown=e=>{if(e.key==='Enter')saveName();};
+}
+function closeName(){nameModal.classList.remove('open');nameIdx=null;}
+function saveName(){
+  if(nameIdx==null)return;
+  const v=nameInput.value.trim(),r=ROSTER[nameIdx];
+  if(r&&v&&v!==r.name){
+    pushUndo();
+    if(!r.aliases.includes(r.name))r.aliases.push(r.name);
+    r.name=v;saveRoster();
+  }
+  closeName();renderAll();
+}
+
+/* ---- sakin seçici (gelir açıklama alanı) ---- */
+function buildPickerItems(filter){
+  // Her aktif daire için ayrı satır, A1..B6 sırasıyla
+  const items=[];
+  ROSTER.filter(r=>r.active!==false&&r.unitIds).forEach(r=>{
+    r.unitIds.forEach(uid=>{
+      if(!filter||r.name.toLowerCase().includes(filter.toLowerCase())||uid.toLowerCase().includes(filter.toLowerCase()))
+        items.push({uid,name:r.name});
+    });
+  });
+  // Daire numarasına göre sırala (A1,A2…B6)
+  items.sort((a,b)=>a.uid.localeCompare(b.uid,undefined,{numeric:true}));
+  return items;
+}
+
+function openResPicker(){
+  if(curFilter!=='Gelir')return;
+  const drop=document.getElementById('resPicker');
+  const list=document.getElementById('resPickerList');
+  const search=document.getElementById('resSearch');
+  renderPickerList('');
+  drop.classList.add('open');
+  search.value='';
+  setTimeout(()=>search.focus(),40);
+}
+function closeResPicker(){
+  document.getElementById('resPicker').classList.remove('open');
+}
+function renderPickerList(filter){
+  const list=document.getElementById('resPickerList');
+  const items=buildPickerItems(filter);
+  list.innerHTML=items.map(it=>`<div class="rp-item" onclick="pickResident('${esc(it.name)}','${it.uid}')">
+    <span class="rp-uid">${it.uid}</span><span class="rp-name">${esc(it.name)}</span>
+  </div>`).join('')||`<div style="padding:14px;color:var(--txt-soft);font-size:13px;text-align:center">Sonuç yok</div>`;
+}
+function pickResident(name,uid){
+  aAcik.value=name+' '+uid;   // dahili olarak unit ID saklanır
+  closeResPicker();
+  aTutar.focus();
+}
+
+/* görüntüden sondaki daire etiketini kaldır: "Hasan Kılıç B4" → "Hasan Kılıç" */
+function displayAciklama(s){return (s||'').replace(/\s+[A-B]\d+\s*$/,'').trim()||s||'';}
+
+function syncPickerMode(){
+  const wrap=document.getElementById('resPickerWrap');
+  const inp=document.getElementById('aAcik');
+  if(!wrap||!inp)return;
+  if(curFilter==='Gelir'){
+    wrap.classList.remove('gider-mode');
+    inp.classList.remove('gider-mode');
+    inp.readOnly=true;
+    inp.placeholder='Sakin seç…';
+  } else {
+    wrap.classList.add('gider-mode');
+    inp.classList.add('gider-mode');
+    inp.readOnly=false;
+    inp.placeholder='Açıklama gir (örn. Asansör bakım)';
+    closeResPicker();
+  }
+}
+
+// resSearch input listener (wired after DOM ready)
+function initPickerListeners(){
+  const search=document.getElementById('resSearch');
+  if(search)search.addEventListener('input',e=>renderPickerList(e.target.value));
+  // dışarı tıklanınca kapat
+  document.addEventListener('click',e=>{
+    const wrap=document.getElementById('resPickerWrap');
+    if(wrap&&!wrap.contains(e.target))closeResPicker();
+  });
+}
+
+function addEntry(){
+  const acik=aAcik.value.trim(), tur=aTur.value;
+  const tutar=parseFloat(String(aTutar.value).replace(',','.'));
+  if(!acik){aAcik.focus();return;}
+  if(!(tutar>0)){aTutar.focus();return;}
+  const d=new Date();
+  const tarih=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+  pushUndo();
+  (DATA.months[curMonth]=DATA.months[curMonth]||[]).push({tarih,aciklama:acik,tip:tur,fiyat:tutar});
+  aAcik.value='';aTutar.value='';
+  const us=document.getElementById('unitSelector');if(us)us.innerHTML='';
+  closeResPicker();
+  curFilter=tur; syncSeg();
+  save(); renderAll();
+}
+function delEntry(idx){
+  const e=DATA.months[curMonth]; if(!e||!e[idx])return;
+  if(!confirm(`Silinsin mi?\n\n${e[idx].aciklama} · ${TL(e[idx].fiyat)} TL`))return;
+  pushUndo();
+  e.splice(idx,1); save(); renderAll();
+}
+
+/* ---- ödeme durumu: tutar bazlı (kayıt sayısı değil) ---- */
+function monthPaidStatus(m){
+  const e=DATA.months[m]||[], amtPaid=new Map();
+  const active=ROSTER.filter(r=>r.active!==false);
+  active.forEach(r=>amtPaid.set(r,0));
+  e.forEach(en=>{if(en.tip!=='Gelir')return;const r=matchRoster(en.aciklama);if(r&&r.active!==false)amtPaid.set(r,(amtPaid.get(r)||0)+en.fiyat);});
+  let paidUnits=0; const unpaid=[]; const due=duesOf(m);
+  active.forEach(r=>{
+    const units=rUnits(r), expected=due*units, paid=amtPaid.get(r)||0;
+    if(paid>=expected){paidUnits+=units;}
+    else{paidUnits+=Math.floor(paid/due);unpaid.push({name:r.name,unitIds:r.unitIds||[],paid,expected,exp:units});}
+  });
+  return {paidUnits,total:TOTAL_HANE(),unpaid};
+}
+function renderUnpaid(){
+  const el=document.getElementById("unpaid");
+  if(new Date().getDate()<25){el.innerHTML='';return;}   // sadece ayın 25'inden itibaren göster
+  const {paidUnits,total,unpaid}=monthPaidStatus(curMonth);
+  if(!unpaid.length){
+    el.innerHTML=`<div class="alert ok"><div class="alert-h"><span class="ico">✓</span>
+      ${curMonth} ayında tüm aidatlar ödendi <span class="badge" style="background:var(--gelir)">${total}/${total}</span></div></div>`;
+    return;
+  }
+  const chips=unpaid.map(u=>{
+    const partial=u.paid>0;
+    const uids=(u.unitIds||[]).join(' · ');
+    const lbl=`${uids?`<span class="uid" style="margin-right:6px">${uids}</span>`:''}${esc(u.name)}${partial?` <span style="font-size:11px;opacity:.8">${TL(u.paid)}/${TL(u.expected)} TL</span>`:''}`;
+    return `<span class="uchip">${lbl}
+    <button class="remind" onclick="remindWA('${u.name.replace(/'/g,"\\'")}')">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2Zm5.5 14.2c-.2.6-1.2 1.2-1.7 1.2-.4 0-1 .1-3.2-.9-2.7-1.2-4.4-4-4.5-4.2-.1-.2-1-1.4-1-2.6s.6-1.8.9-2.1c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.2.2-.3.4-.1.7.2.3.8 1.3 1.7 2 .9.6 1.4.8 1.7.9.3.1.4.1.6-.1l.7-.8c.2-.2.3-.2.6-.1l1.9.9c.3.1.5.2.6.3.1.2.1.7-.1 1.3Z"/></svg>
+      Hatırlat</button></span>`;}).join('');
+  el.innerHTML=`<div class="alert"><div class="alert-h"><span class="ico">⚠️</span>
+    ${curMonth} ayında ödemeyenler <span class="badge warn">${unpaid.length}</span></div>
+    <div class="alert-note">${paidUnits}/${total} hane ödedi · aşağıdaki haneler ayın 1'i itibarıyla aidatını yatırmamış.</div>
+    <div class="unpaid-list">${chips}</div></div>`;
+}
+function remindWA(name){
+  const msg=`Sayın ${name},
+
+Barış Sitesi ${curMonth} ${ACTIVE_YEAR} ayı aidat ödemeniz kayıtlarımızda henüz görünmemektedir. Uygun olduğunuzda ödemenizi rica ederiz.
+
+Anlayışınız için teşekkür eder, iyi günler dileriz.
+Barış Sitesi Yönetimi`;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+
+/* ---- ayın 25'inde ödenmemiş aidat uyarı çubuğu ---- */
+function tick(){
+  const el=document.getElementById('remBanner');if(!el)return;
+  const now=new Date(),tm=MONTHS[now.getMonth()],st=monthPaidStatus(tm),day=now.getDate();
+  const active=day>=25&&st.unpaid.length>0;
+  el.innerHTML=active?`<div class="rem"><span class="ico">🔔</span>
+    <div class="txt">Bugün ayın ${day}'i — ${tm} ayında ${st.unpaid.length} hane aidatını hâlâ ödemedi.
+    <small>${esc(st.unpaid.map(u=>u.name).join(', '))}</small></div>
+    <button onclick="goMonth('${tm.replace(/'/g,"\\'")}')">${tm} defterine git</button></div>`:'';
+}
+function goMonth(m){setView('defter');selectMonth(m);viewDefter.scrollIntoView({behavior:'smooth',block:'start'});}
+
+
+function openWA(){waAyTitle.textContent=curMonth+' özeti';waModal.classList.add('open');}
+function closeWA(){waModal.classList.remove('open');}
+function shareWA(tip){
+  const t=DATA.totals; let txt;
+  if(tip==='yil'){
+    txt=`🏠 *Barış Sitesi — ${ACTIVE_YEAR} Yıllık Özet*
+━━━━━━━━━━━━━━━━━
+📊 Toplam Gelir:   ${fmt(t.gelir)} TL
+📉 Toplam Gider:   ${fmt(t.gider)} TL
+📈 Yıllık Kâr:    ${fmt(t.kar)} TL
+💰 Hesap Bakiyesi: ${TL(t.hesapta)} TL`;
+  } else {
+    const m=curMonth, e=DATA.months[m]||[];
+    const mg=e.filter(x=>x.tip==='Gelir').reduce((a,x)=>a+x.fiyat,0);
+    const mx=e.filter(x=>x.tip==='Gider').reduce((a,c)=>a+c.fiyat,0);
+    const {unpaid}=monthPaidStatus(m);
+    txt=`🏠 *Barış Sitesi — ${m} ${ACTIVE_YEAR} Özeti*
+━━━━━━━━━━━━━━━━━
+💚 Gelir: ${TL(mg)} TL
+🔴 Gider: ${TL(mx)} TL
+📈 Net:   ${TL(mg-mx)} TL`;
+    if(unpaid.length)txt+=`\n━━━━━━━━━━━━━━━━━\n⚠️ *Aidatını ödemeyenler (${unpaid.length}/${TOTAL_HANE()}):*\n${unpaid.map(u=>`  • ${u.name}${u.paid>0?` (${TL(u.paid)}/${TL(u.expected)} TL)`:'  (hiç ödenmedi)'}`).join('\n')}`;
+  }
+  closeWA();
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+
+/* ---- aidat takvimi: düzenle / banner ---- */
+const trY=(y,m)=>`${MONTHS[m]} ${y}`;
+function editDues(){
+  const now=new Date();
+  duesMonth.innerHTML=MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+  const y0=Math.min(BASE_YEAR,ACTIVE_YEAR,now.getFullYear()), ys=[];
+  for(let y=y0;y<=Math.max(now.getFullYear(),ACTIVE_YEAR)+3;y++)ys.push(y);
+  duesYear.innerHTML=ys.map(y=>`<option value="${y}">${y}</option>`).join('');
+  // varsayılan: gelecek ay
+  let nm=now.getMonth()+1,ny=now.getFullYear();if(nm>11){nm=0;ny++;}
+  duesMonth.value=nm;duesYear.value=ny;
+  duesInput.value='';
+  renderDuesSched();
+  duesModal.classList.add('open');
+  setTimeout(()=>duesInput.focus(),50);
+  duesInput.onkeydown=e=>{if(e.key==='Enter')saveDuesUI();};
+}
+function renderDuesSched(){
+  duesSched.innerHTML=DUES_SCHED.map((e,i)=>`<div class="sched-row"><span>${trY(e.y,e.m)} ve sonrası</span><b>${TL(e.amount)} TL</b>
+    ${DUES_SCHED.length>1?`<button class="del" title="Sil" onclick="delDues(${i})">×</button>`:''}</div>`).join('');
+}
+function closeDues(){duesModal.classList.remove('open');}
+function saveDuesUI(){
+  const v=parseFloat(String(duesInput.value).replace(',','.'));
+  if(!(v>0)){duesInput.focus();return;}
+  const y=+duesYear.value,m=+duesMonth.value,k=dkey(y,m);
+  const same=DUES_SCHED.find(e=>dkey(e.y,e.m)===k);
+  if(same)same.amount=v;else DUES_SCHED.push({y,m,amount:v});
+  DUES_SCHED.sort((a,b)=>dkey(a.y,a.m)-dkey(b.y,b.m));
+  // ilk kayıttan önceki aylar için ilk tutar geçerli kalır
+  saveDues();renderDuesSched();duesInput.value='';renderAll();
+}
+function delDues(i){
+  if(DUES_SCHED.length<2)return;
+  const e=DUES_SCHED[i];
+  if(!confirm(`${trY(e.y,e.m)} · ${TL(e.amount)} TL kaydı silinsin mi?`))return;
+  DUES_SCHED.splice(i,1);saveDues();renderDuesSched();renderAll();
+}
+function renderDuesBanner(){
+  const el=document.getElementById('duesBanner');if(!el)return;
+  const now=new Date();
+  // referans ay: aktif yıl bu yılsa bugünün ayı; geçmiş yıl ise Aralık; ileri yıl ise Ocak
+  let refM=ACTIVE_YEAR===now.getFullYear()?now.getMonth():(ACTIVE_YEAR<now.getFullYear()?11:0);
+  const cur=duesAt(ACTIVE_YEAR,refM), rk=dkey(ACTIVE_YEAR,refM);
+  const fut=DUES_SCHED.filter(e=>dkey(e.y,e.m)>rk);
+  const note=fut.length?`<div class="db-n">${fut.map(e=>`<b>${trY(e.y,e.m)}</b> itibarıyla <b>${TL(e.amount)} TL</b>`).join(' · ')}</div>`:'';
+  el.innerHTML=`<div class="db-main">
+      <div class="db-t">${ACTIVE_YEAR} yılı aidatı · karar</div>
+      <div class="db-v num">${TL(cur)} TL<small>/ daire / ay</small></div>${note}
+    </div>
+    ${IS_ARCHIVE_VIEW?'':`<button class="tbtn" onclick="editDues()">✎ Güncelle</button>`}`;
+}
+
+const normQ=t=>String(t==null?'':t).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+/* ---- yerel asistan: çevrimdışı, kural tabanlı (yapay zekâ modeli değil) ---- */
+const CHAT=[];let CHAT_LASTQ='';
+const MN=MONTHS.map(normQ);
+const CHAT_STOP=new Set(['bu','yil','yili','ay','ne','kadar','kac','tl','toplam','toplami','bana','var','mi','mu','de','da','ile','ve','icin','olan','en','hangi','neler','nedir','gecen','tum','butun','hepsi','simdi','lutfen','peki','bir','cok','fazla','buyuk','yuksek','ya','sen','soyle','goster','listele','liste','yapildi','kim','kimler','ayda','ayi','ayin','oldu','olmus','nekadar','nasil','durum','ozet','ozeti','tane','adet','ki','gibi','bakalim']);
+const bold=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+const nowMonthIdx=()=>new Date().getMonth();
+const refMonth=()=>ACTIVE_YEAR===new Date().getFullYear()?MONTHS[nowMonthIdx()]:curMonth;
+function lastPastIdx(y){const n=new Date();return y<n.getFullYear()?11:(y===n.getFullYear()?n.getMonth():-1);}
+function paidOf(r,m){return (DATA.months[m]||[]).filter(e=>e.tip==='Gelir'&&matchRoster(e.aciklama)===r).reduce((a,e)=>a+e.fiyat,0);}
+function personStat(r){
+  const last=lastPastIdx(ACTIVE_YEAR),units=rUnits(r);let ok=0,debt=0,tot=0;const bad=[];
+  for(let m=0;m<=last;m++){const p=paidOf(r,MONTHS[m]),e=duesAt(ACTIVE_YEAR,m)*units;if(p>=e)ok++;else{bad.push({m,p,e});debt+=e-p;}}
+  MONTHS.forEach(m=>tot+=paidOf(r,m));
+  return {ok,bad,debt,tot,n:last+1};
+}
+function findPeople(words){
+  const strong=[],weak=[];
+  ROSTER.forEach(r=>{
+    const names=[r.name,...(r.aliases||[])].map(x=>normQ(x).split(/\s+/).filter(Boolean));
+    const units=(r.unitIds||[]).map(u=>u.toLowerCase());
+    let st=false,wk=false;
+    names.forEach(t=>{
+      if(t[0]&&t[0].length>=3&&words.some(x=>x.startsWith(t[0])))st=true;
+      else if(t.length>1&&t.slice(1).some(tk=>tk.length>=3&&words.some(x=>x.startsWith(tk))))wk=true;
+    });
+    if(units.some(u=>words.includes(u)))st=true;
+    if(st)strong.push(r);else if(wk)weak.push(r);
+  });
+  return strong.length?{list:strong,weak:false}:{list:weak,weak:true};
+}
+const sumBy=(arr,f=x=>x.fiyat)=>arr.reduce((a,x)=>a+f(x),0);
+function allEntries(){const out=[];MONTHS.forEach((m,mi)=>(DATA.months[m]||[]).forEach(e=>out.push({...e,m,mi})));return out;}
+function entLine(e){return `• ${e.m} · ${displayAciklama(e.aciklama)} · ${TL(e.fiyat)} TL${e.tarih?' ('+e.tarih+')':''}`;}
+const CHAT_HELP=`Şunları sorabilirsin:
+• **Hesapta ne kadar var?**
+• **Temmuz'da kim ödemedi?** / **bu ay kim ödemedi**
+• **Bünyamin'in borcu var mı?** / **A4 durumu**
+• **Kimin borcu var?** (yıl geneli)
+• **Toplam gider** / **Haziran gideri** / **asansör gideri**
+• **En büyük giderler**
+• **En çok kim ödedi?**
+• **Aidat ne kadar?**
+• **Kasım özeti** · **Kaç daire var?**`;
+
+function chatAnswer(qRaw){
+  let n=normQ(qRaw).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+  let words=n.split(' ').filter(Boolean);
+  const monthOf=ws=>{let mi=-1;if(/(^| )bu ay( |$)/.test(ws.join(' ')))mi=nowMonthIdx();else if(/(^| )gecen ay( |$)/.test(ws.join(' ')))mi=(nowMonthIdx()+11)%12;
+    else MN.forEach((mn,i)=>{if(ws.some(w=>w.startsWith(mn)))mi=i;});return mi;};
+  let mi=monthOf(words);
+  // takip sorusu: sadece ay yazıldıysa önceki soruyu o ayla tekrar et
+  if(mi>=0&&CHAT_LASTQ){
+    const rest=words.filter(w=>!MN.some(mn=>w.startsWith(mn))&&!CHAT_STOP.has(w)&&w!=='bu'&&w!=='ay');
+    if(!rest.length&&!words.some(w=>/^(ozet|durum)/.test(w))){
+      const base=normQ(CHAT_LASTQ).replace(/[^a-z0-9\s]/g,' ');
+      const stripped=base.split(/\s+/).filter(w=>!MN.some(mn=>w.startsWith(mn))&&w!=='bu'&&w!=='ay'&&w!=='gecen').join(' ');
+      n=(stripped+' '+MN[mi]).trim();words=n.split(' ');mi=monthOf(words);
+    }
+  }
+  CHAT_LASTQ=n;
+  const has=(...k)=>k.some(x=>n.includes(x));
+  const mName=mi>=0?MONTHS[mi]:null;
+  const yr=ACTIVE_YEAR;
+
+  if(!n)return {t:CHAT_HELP};
+  if(has('yardim','ne yapabil','neler yapabil','nasil kullan'))return {t:CHAT_HELP};
+
+  /* kişi */
+  const pf=findPeople(words);
+  if(pf.list.length){
+    if(pf.weak&&pf.list.length>1)return {t:`Hangisini kastediyorsun?\n${pf.list.map(r=>`• ${r.name} (${(r.unitIds||[]).join(' · ')})`).join('\n')}\nİsmini veya daire no'sunu yaz (örn. "A4").`};
+    if(pf.list.length<=3){
+      const parts=pf.list.map(r=>{
+        const st=personStat(r),u=rUnits(r);
+        let t=`**${r.name}** (${(r.unitIds||[]).join(' · ')}${r.active===false?' · pasif':''})\n`;
+        t+=`Aidat: ${TL(duesAt(yr,Math.min(Math.max(lastPastIdx(yr),0),11)))} TL × ${u} daire\n`;
+        t+=`${yr} toplam ödeme: **${TL(st.tot)} TL**\n`;
+        if(st.n<=0)return t+'Henüz geçen dönem yok.';
+        t+=`${st.n} dönemden ${st.ok} tanesi tam ödendi`+(st.bad.length?`, ${st.bad.length} ay eksik. Kalan borç: **${TL(st.debt)} TL**`:' — borcu yok ✓');
+        if(st.bad.length)t+='\n'+st.bad.slice(0,12).map(b=>`• ${MONTHS[b.m]}: ${TL(b.p)} / ${TL(b.e)} TL`).join('\n')+(st.bad.length>12?`\n… +${st.bad.length-12} ay daha`:'');
+        if(mi>=0){const p=paidOf(r,mName),e=duesAt(yr,mi)*u;t+=`\n${mName}: ${p>=e?'ödendi ✓':`${TL(p)} / ${TL(e)} TL — eksik`}`;}
+        return t;
+      });
+      return {t:parts.join('\n\n')};
+    }
+  }
+
+  /* bakiye */
+  if(has('bakiye','hesapta','kasada','kasa','ne kadar param','banka'))return {t:`Hesapta: **${TL(DATA.totals.hesapta)} TL**\n(Gelir ${TL(DATA.totals.gelir??sumBy(allEntries().filter(e=>e.tip==='Gelir')))} − Gider ${TL(DATA.totals.gider??sumBy(allEntries().filter(e=>e.tip==='Gider')))} TL, banka düzeltmesi dahil)`};
+
+  /* ödemeyenler (ay) */
+  if(has('odemedi','odemeyen','odenmemis','odemeyenler','odenmeyen','eksik')){
+    const m=mName||refMonth(),{unpaid,total}=monthPaidStatus(m);
+    if(!unpaid.length)return {t:`${m} ${yr}: tüm aidatlar ödenmiş ✓ (${total}/${total} daire)`};
+    const lines=unpaid.map(u=>`• ${u.name} (${(u.unitIds||[]).join(' · ')}) — ${u.paid>0?`${TL(u.paid)} / ${TL(u.expected)} TL`:'hiç ödenmedi'}`);
+    const wa=`⚠️ ${m} ${yr} aidatını ödemeyenler (${unpaid.length}):\n${unpaid.map(u=>`• ${u.name}${u.paid>0?` (${TL(u.paid)}/${TL(u.expected)} TL)`:''}`).join('\n')}`;
+    return {t:`**${m} ${yr}** — ${unpaid.length} kişi ödemedi / eksik:\n${lines.join('\n')}`,wa};
+  }
+
+  /* borç özeti (yıl geneli) */
+  if(has('borc','alacak','geride','birikmis')){
+    const rows=ROSTER.filter(r=>r.active!==false).map(r=>({r,st:personStat(r)})).filter(x=>x.st.debt>0).sort((a,b)=>b.st.debt-a.st.debt);
+    if(lastPastIdx(yr)<0)return {t:'Bu yıl için henüz geçen dönem yok.'};
+    if(!rows.length)return {t:`${yr}: geçen dönemlerde borcu olan yok ✓`};
+    return {t:`**${yr} kalan borçlar** (toplam ${TL(sumBy(rows,x=>x.st.debt))} TL):\n${rows.map(x=>`• ${x.r.name} — ${TL(x.st.debt)} TL (${x.st.bad.length} ay)`).join('\n')}`};
+  }
+
+  /* aidat bilgisi */
+  if(has('aidat')&&!has('oden')){
+    const cur=duesAt(yr,Math.min(Math.max(lastPastIdx(yr),0),11));
+    return {t:`Güncel aidat: **${TL(cur)} TL** / daire / ay.\nTakvim:\n${DUES_SCHED.map(e=>`• ${trY(e.y,e.m)} ve sonrası: ${TL(e.amount)} TL`).join('\n')}\nDeğiştirmek için ana ekrandaki "✎ Güncelle".`};
+  }
+
+  /* en çok ödeyen */
+  if(has('en cok oden','en fazla oden','en cok kim')){
+    const rows=ROSTER.map(r=>({r,v:sumBy(MONTHS,m=>paidOf(r,m))})).sort((a,b)=>b.v-a.v).slice(0,5);
+    return {t:`**${yr} en çok ödeyenler:**\n${rows.map((x,i)=>`${i+1}. ${x.r.name} — ${TL(x.v)} TL`).join('\n')}`};
+  }
+
+  /* sayılar */
+  if(has('kac daire','kac sakin','kac kisi','kac hane'))return {t:`${ROSTER.filter(r=>r.active!==false).length} aktif sakin · ${TOTAL_HANE()} daire.`};
+
+  /* gelir / gider sorguları */
+  const gid=/gider|harcama|harcad|masraf/.test(n), gel=/gelir|tahsilat/.test(n);
+  const tip=gid&&!gel?'Gider':(gel&&!gid?'Gelir':null);
+  const kw=words.filter(w=>!CHAT_STOP.has(w)&&!MN.some(mn=>w.startsWith(mn))&&!/^(gider|gelir|harcama|harcad|masraf|tahsilat|net|kar|fark|kalan)/.test(w)&&!/^\d+$/.test(w)||/^\d{3,}$/.test(w));
+  let ents=allEntries();
+  if(mi>=0)ents=ents.filter(e=>e.mi===mi);
+  const scope=mName?`${mName} ${yr}`:`${yr} (tüm aylar)`;
+
+  if(has('en buyuk','en yuksek','en pahali','en fazla')||(has('buyuk','yuksek')&&gid)){
+    const g=ents.filter(e=>e.tip===(tip||'Gider')).sort((a,b)=>b.fiyat-a.fiyat).slice(0,5);
+    if(!g.length)return {t:`${scope}: kayıt yok.`};
+    return {t:`**${scope} — en büyük ${(tip||'Gider').toLowerCase()} kalemleri:**\n${g.map(entLine).join('\n')}`};
+  }
+
+  if(kw.length){
+    const hits=ents.filter(e=>{
+      if(tip&&e.tip!==tip)return false;
+      const hay=normQ([displayAciklama(e.aciklama),e.aciklama,e.tarih,e.fiyat,fmt(e.fiyat)].join(' '));
+      return kw.every(w=>hay.includes(w));
+    });
+    if(hits.length){
+      const g=sumBy(hits.filter(e=>e.tip==='Gelir')),x=sumBy(hits.filter(e=>e.tip==='Gider'));
+      const tot=[g?`Gelir **${TL(g)} TL**`:'',x?`Gider **${TL(x)} TL**`:''].filter(Boolean).join(' · ');
+      return {t:`"${kw.join(' ')}" için ${scope}: **${hits.length} kayıt** — ${tot}\n${hits.slice(0,10).map(e=>entLine(e)+(e.tip==='Gelir'?' [gelir]':'')).join('\n')}${hits.length>10?`\n… +${hits.length-10} kayıt daha (ana ekrandaki aramayı kullan)`:''}`};
+    }
+    return {t:`"${kw.join(' ')}" ile eşleşen kayıt bulunamadı (${scope}).\n\n${CHAT_HELP}`};
+  }
+
+  if(tip||mi>=0||has('ozet','durum','net','kar','fark','kalan','toplam')){
+    const g=sumBy(ents.filter(e=>e.tip==='Gelir')),x=sumBy(ents.filter(e=>e.tip==='Gider'));
+    if(tip==='Gider'){
+      let t=`**${scope} toplam gider: ${TL(x)} TL** (${ents.filter(e=>e.tip==='Gider').length} kalem)`;
+      if(mi>=0)t+='\n'+ents.filter(e=>e.tip==='Gider').map(entLine).join('\n');
+      return {t};
+    }
+    if(tip==='Gelir')return {t:`**${scope} toplam gelir: ${TL(g)} TL** (${ents.filter(e=>e.tip==='Gelir').length} kayıt)`};
+    let t=`**${scope}**\nGelir: ${TL(g)} TL\nGider: ${TL(x)} TL\nNet: **${TL(g-x)} TL**`;
+    if(mi>=0){const {unpaid}=monthPaidStatus(mName);t+=`\nAidat: ${unpaid.length?unpaid.length+' kişi ödemedi / eksik':'hepsi ödendi ✓'}`;}
+    return {t};
+  }
+  return {t:'Anlayamadım. 🤔\n\n'+CHAT_HELP};
+}
+
+function openChat(){
+  chatModal.classList.add('open');
+  if(!CHAT.length)CHAT.push({r:'b',t:'Merhaba! Defterdeki verilere göre sorularını cevaplayabilirim. Aşağıdaki önerilere dokunabilir veya yazabilirsin.'});
+  const m=refMonth();
+  chatChips.innerHTML=['Hesapta ne kadar var?',`${m} ayında kim ödemedi?`,'Kimin borcu var?','Toplam gider','En büyük giderler','Aidat ne kadar?','Yardım'].map(q=>`<button onclick="askChat(this.textContent)">${esc(q)}</button>`).join('');
+  chatInput.onkeydown=e=>{if(e.key==='Enter')sendChat();if(e.key==='Escape')closeChat();};
+  renderChat();setTimeout(()=>chatInput.focus(),50);
+}
+function closeChat(){chatModal.classList.remove('open');}
+function askChat(q){chatInput.value=q;sendChat();}
+function sendChat(){
+  const q=chatInput.value.trim();if(!q)return;
+  chatInput.value='';CHAT.push({r:'u',t:q});
+  let a;try{a=chatAnswer(q);}catch(e){a={t:'Bir hata oluştu: '+e.message};}
+  CHAT.push({r:'b',t:a.t,wa:a.wa});renderChat();
+}
+function renderChat(){
+  chatLog.innerHTML=CHAT.map((m,i)=>`<div class="cb ${m.r}">${bold(m.t)}${m.wa?`<br><button class="cact" onclick="chatWA(${i})">WhatsApp'ta paylaş</button>`:''}</div>`).join('');
+  chatLog.scrollTop=chatLog.scrollHeight;
+}
+function chatWA(i){const m=CHAT[i];if(m&&m.wa)window.open('https://wa.me/?text='+encodeURIComponent(m.wa),'_blank');}
+
+/* ---- arama: tüm aylarda ---- */
+function openSearch(){
+  searchModal.classList.add('open');
+  searchInput.oninput=renderSearch;
+  searchInput.onkeydown=e=>{if(e.key==='Escape')closeSearch();};
+  renderSearch();
+  setTimeout(()=>{searchInput.focus();searchInput.select();},50);
+}
+function closeSearch(){searchModal.classList.remove('open');}
+function hl(text,words){
+  const t=String(text);let out='',i=0;const n=normQ(t);
+  // normQ uzunluğu değiştirmediği sürece vurgula (NFD sonrası harf sayısı aynı kalır: ü→u)
+  if(n.length!==t.length)return esc(t);
+  const mask=new Array(t.length).fill(false);
+  words.forEach(w=>{if(!w)return;let k=n.indexOf(w);while(k>=0){for(let j=k;j<k+w.length;j++)mask[j]=true;k=n.indexOf(w,k+1);}});
+  while(i<t.length){if(mask[i]){let j=i;while(j<t.length&&mask[j])j++;out+='<mark>'+esc(t.slice(i,j))+'</mark>';i=j;}else{out+=esc(t[i]);i++;}}
+  return out;
+}
+function renderSearch(){
+  const q=searchInput.value.trim(), words=normQ(q).split(/\s+/).filter(Boolean);
+  if(!words.length){searchSum.innerHTML='';searchList.innerHTML=`<div style="text-align:center;color:rgba(255,255,255,.5);padding:22px;font-size:13px">${ACTIVE_YEAR} yılının tüm ayları aranır.</div>`;return;}
+  const hits=[];
+  MONTHS.forEach((m,mi)=>(DATA.months[m]||[]).forEach((e,idx)=>{
+    const hay=normQ([displayAciklama(e.aciklama),e.aciklama,e.tarih,e.tip,m,e.fiyat,TL(e.fiyat),fmt(e.fiyat)].join(' '));
+    if(words.every(w=>hay.includes(w)))hits.push({m,mi,idx,e});
+  }));
+  const g=hits.filter(h=>h.e.tip==='Gelir').reduce((a,h)=>a+h.e.fiyat,0);
+  const x=hits.filter(h=>h.e.tip==='Gider').reduce((a,h)=>a+h.e.fiyat,0);
+  searchSum.innerHTML=`<span><b>${hits.length}</b> sonuç</span>`+(hits.length?`<span>Gelir <b class="g num">${TL(g)} TL</b></span><span>Gider <b class="x num">${TL(x)} TL</b></span>`:'');
+  if(!hits.length){searchList.innerHTML='<div style="text-align:center;color:rgba(255,255,255,.5);padding:22px;font-size:13px">Sonuç bulunamadı.</div>';return;}
+  searchList.innerHTML=hits.map(h=>{
+    const gel=h.e.tip==='Gelir';
+    return `<div class="s-row" onclick="gotoHit(${h.mi},'${h.e.tip}')">
+      <div class="sm"><b>${h.m}</b>${gel?'Gelir':'Gider'}</div>
+      <div class="sd">${hl(displayAciklama(h.e.aciklama),words)}<small>${hl(h.e.tarih||'—',words)}</small></div>
+      <div class="sa num ${gel?'g':'x'}">${gel?'+':'−'}${TL(h.e.fiyat)} TL</div></div>`;
+  }).join('');
+}
+function gotoHit(mi,tip){
+  closeSearch();setView('defter');curFilter=tip;syncSeg();selectMonth(MONTHS[mi]);
+  viewDefter.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---- sakin ödeme geçmişi ---- */
+let HIST_RES=null,HIST_YEAR=null;
+function monthsOfYear(y){
+  if(y===ACTIVE_YEAR)return DATA.months;
+  try{const arc=JSON.parse(localStorage.getItem(archiveKey(y)));return arc&&arc.months?arc.months:null;}catch(e){return null;}
+}
+function openHist(i){
+  HIST_RES=ROSTER[i];if(!HIST_RES)return;
+  HIST_YEAR=ACTIVE_YEAR;renderHist();histModal.classList.add('open');
+}
+function closeHist(){histModal.classList.remove('open');}
+function setHistYear(y){HIST_YEAR=y;renderHist();}
+function renderHist(){
+  const r=HIST_RES,y=HIST_YEAR,now=new Date();
+  const years=[...new Set([ACTIVE_YEAR,...getArchivedYears()])].sort((a,b)=>b-a);
+  histYears.innerHTML=years.length>1?years.map(v=>`<button class="${v===y?'on':''}" onclick="setHistYear(${v})">${v}</button>`).join(''):'';
+  histTitle.textContent=`${r.name} · Ödeme Geçmişi`;
+  const units=rUnits(r);
+  histSub.textContent=`${(r.unitIds||[]).join(' · ')} · ${units} daire`;
+  const md=monthsOfYear(y);
+  // geçen dönem: bu yıl için bugünün ayına kadar (dahil), geçmiş yıllar için tümü
+  const last=y<now.getFullYear()?11:(y===now.getFullYear()?now.getMonth():-1);
+  if(!md||last<0){histSum.innerHTML='';histList.innerHTML='<div style="text-align:center;color:rgba(255,255,255,.5);padding:18px;font-size:13px">Bu yıl için geçen dönem yok.</div>';return;}
+  let okC=0,badC=0,debt=0,rows='';
+  for(let m=0;m<=last;m++){
+    const name=MONTHS[m];
+    const paid=(md[name]||[]).filter(e=>e.tip==='Gelir'&&matchRoster(e.aciklama)===r).reduce((a,e)=>a+e.fiyat,0);
+    const exp=duesAt(y,m)*units;
+    let st,cls;
+    if(paid>=exp){st='Ödendi';cls='ok';okC++;}
+    else if(paid>0){st='Kısmi';cls='part';badC++;debt+=exp-paid;}
+    else{st='Ödenmedi';cls='no';badC++;debt+=exp-paid;}
+    const isNow=y===now.getFullYear()&&m===now.getMonth();
+    rows+=`<div class="hist-row"><div class="hm">${name}${isNow?'<small>bu ay</small>':''}</div>
+      <div class="ha num">${TL(paid)} / ${TL(exp)} TL</div><span class="hist-st ${cls}">${st}</span></div>`;
+  }
+  histSum.innerHTML=`<div><b style="color:var(--gelir)">${okC}</b><span>ödenen ay</span></div>
+    <div><b style="color:var(--gider)">${badC}</b><span>ödenmeyen ay</span></div>
+    <div><b class="num">${TL(debt)}</b><span>kalan borç TL</span></div>`;
+  histList.innerHTML=rows;
+}
+
+
+function editHesap(){
+  hesapInput.value=HESAP_BASE.toFixed(2);
+  hesapModal.classList.add('open');
+  setTimeout(()=>{hesapInput.focus();hesapInput.select();},50);
+  hesapInput.onkeydown=e=>{if(e.key==='Enter')saveHesap();};
+}
+function closeHesap(){hesapModal.classList.remove('open');}
+function saveHesap(){
+  const v=parseFloat(String(hesapInput.value).replace(',','.'));
+  if(isNaN(v)||v<0){hesapInput.focus();return;}
+  HESAP_BASE=v;
+  try{localStorage.setItem(`baris_hesap_${ACTIVE_YEAR}`,HESAP_BASE);}catch(e){}
+  calibrateAdjust();
+  closeHesap();renderAll();
+}
+
+
+function updateYearUI(){
+  const y=ACTIVE_YEAR;
+  const badge=document.getElementById('yearBadge');if(badge)badge.textContent=y+(IS_ARCHIVE_VIEW?' (Arşiv)':'');
+  const fy=document.getElementById('footerYear');if(fy)fy.textContent=y;
+  const lbl=document.getElementById('archiveBtnLabel');if(lbl)lbl.textContent=`${y}'${y===2026?'yı':'yi'} Arşivle ve ${y+1}'e Geç`;
+  const banner=document.getElementById('archiveBanner');
+  if(banner)banner.style.display=IS_ARCHIVE_VIEW?'block':'none';
+  const bt=document.getElementById('archiveBannerText');
+  if(bt)bt.textContent=`${y} yılını görüntülüyorsunuz — salt okunur`;
+  const sub=document.getElementById('mastsub');
+  if(sub)sub.textContent=`Aylık gelir–gider takibi · 12 hane · A & B Blok · ${y}${IS_ARCHIVE_VIEW?' (Arşiv)':''} · ${VERSION}`;
+}
+
+function getArchivedYears(){
+  const years=[];
+  try{for(const k of Object.keys(localStorage)){const m=k.match(/^baris_archive_(\d{4})$/);if(m)years.push(+m[1]);}}catch(e){}
+  return years.sort((a,b)=>b-a);
+}
+
+function openArchiveModal(){
+  const years=getArchivedYears();
+  const list=document.getElementById('archiveList');
+  list.innerHTML=years.length?years.map(y=>{
+    let arc;try{arc=JSON.parse(localStorage.getItem(archiveKey(y)));}catch(e){}
+    const t=arc?arc.totals:{};
+    const isCur=ACTIVE_YEAR===y;
+    return `<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px;background:${isCur?'var(--gelir-bg)':'var(--surface)'}">
+      <div style="flex:1"><div style="font-weight:700;font-size:15px">${y}${isCur&&!IS_ARCHIVE_VIEW?' · Aktif':''}</div>
+      ${t.gelir!=null?`<div style="font-size:12px;color:var(--txt-soft)">Gelir ${fmt(t.gelir)} · Gider ${fmt(t.gider)} · Bakiye ${TL(t.hesapta)} TL</div>`:''}
+      </div>
+      <button class="tbtn" onclick="viewArchivedYear(${y})">Görüntüle</button>
+    </div>`;
+  }).join(''):`<div style="text-align:center;color:var(--txt-soft);font-size:13px;padding:12px">Henüz arşivlenmiş yıl yok.</div>`;
+  archiveModal.classList.add('open');
+}
+function closeArchiveModal(){archiveModal.classList.remove('open');}
+
+function viewArchivedYear(y){
+  closeArchiveModal();
+  let arc;try{arc=JSON.parse(localStorage.getItem(archiveKey(y)));}catch(e){}
+  if(!arc){alert('Arşiv verisi bulunamadı.');return;}
+  ACTIVE_YEAR=y;IS_ARCHIVE_VIEW=true;
+  MONTHS.forEach(m=>DATA.months[m]=[]);
+  Object.assign(DATA.months,arc.months||{});
+  HESAP_BASE=arc.hesapta||arc.totals?.hesapta||0;
+  calibrateAdjust(true);   // arşiv görünümü salt okunur: depodaki ayar değerlerine dokunma
+  curMonth=detectActiveMonth();
+  renderAll();updateYearUI();
+}
+
+function returnToCurrentYear(){
+  const realYear=parseInt(localStorage.getItem('baris_active_year'))||BASE_YEAR;
+  IS_ARCHIVE_VIEW=false;ACTIVE_YEAR=realYear;
+  HESAP_BASE=parseFloat(localStorage.getItem(`baris_hesap_${realYear}`))||(realYear===BASE_YEAR?BASE_HESAP:0);
+  // Base yıl için Excel verisini, diğer yıllar için boş başlangıç
+  MONTHS.forEach(m=>DATA.months[m]=realYear===BASE_YEAR&&BASE_DATA[m]?JSON.parse(JSON.stringify(BASE_DATA[m])):[]);
+  load();
+  // arşiv görünümü ADJUST'ı değiştirmişti: gerçek yılın kayıtlı değerini geri yükle
+  { const adj=parseFloat(localStorage.getItem(`baris_adjust_${realYear}`));
+    if(!isNaN(adj))ADJUST=adj; else if(realYear===BASE_YEAR)ADJUST=ADJUST_INIT; else calibrateAdjust(); }
+  curMonth=detectActiveMonth();curFilter='Gelir';syncSeg();
+  renderAll();updateYearUI();
+}
+
+function archiveAndNewYear(){
+  const nextYear=ACTIVE_YEAR+1;
+  // sonraki yılda zaten kayıt varsa (ör. eski yıl yedeği geri yüklendikten sonra) o veriyi silme, olduğu gibi aç
+  let exMonths=null,exN=0;
+  try{const raw=localStorage.getItem(yearStoreKey(nextYear));
+    if(raw){exMonths=JSON.parse(raw)||{};exN=MONTHS.reduce((a,m)=>a+(Array.isArray(exMonths[m])?exMonths[m].length:0),0);}}catch(e){exMonths=null;exN=0;}
+  const keep=exN>0;
+  if(!confirm(`${ACTIVE_YEAR} yılı arşivlenip ${nextYear}'e geçilecek.\n\n`+
+    (keep?`${nextYear} yılında zaten ${exN} kayıt var: bunlar KORUNUR, silinmez.\n`
+         :`Mevcut bakiye (${TL(DATA.totals.hesapta)} TL) yeni yıla devredilecek.\n`)+
+    `Sakin listesi ve daire numaraları korunacak.\n\nDevam?`))return;
+  recompute();
+  const carry=DATA.totals.hesapta;
+  const arc={year:ACTIVE_YEAR,months:JSON.parse(JSON.stringify(DATA.months)),
+    totals:{...DATA.totals},summary:[...DATA.summary],hesapta:carry,archivedAt:new Date().toISOString()};
+  try{localStorage.setItem(archiveKey(ACTIVE_YEAR),JSON.stringify(arc));}catch(e){alert('Arşiv kaydedilemedi.');return;}
+  ACTIVE_YEAR=nextYear;IS_ARCHIVE_VIEW=false;
+  try{localStorage.setItem('baris_active_year',ACTIVE_YEAR);}catch(e){}
+  if(keep){
+    MONTHS.forEach(m=>DATA.months[m]=Array.isArray(exMonths[m])?exMonths[m]:[]);
+    const hb=parseFloat(localStorage.getItem(`baris_hesap_${ACTIVE_YEAR}`));
+    const adj=parseFloat(localStorage.getItem(`baris_adjust_${ACTIVE_YEAR}`));
+    if(!isNaN(hb)&&!isNaN(adj)){HESAP_BASE=hb;ADJUST=adj;}
+    else{HESAP_BASE=carry;try{localStorage.setItem(`baris_hesap_${ACTIVE_YEAR}`,carry);}catch(e){}calibrateAdjust();}
+    curMonth=detectActiveMonth();
+  }else{
+    try{localStorage.setItem(`baris_hesap_${ACTIVE_YEAR}`,carry);}catch(e){}
+    HESAP_BASE=carry;
+    MONTHS.forEach(m=>DATA.months[m]=[]);
+    calibrateAdjust();
+    save();
+    curMonth=MONTHS[0];
+  }
+  undoStack.length=0;updateUndoBtn();
+  curFilter='Gelir';syncSeg();
+  closeArchiveModal();loadDues();renderAll();updateYearUI();
+}
+
+/* ---- HTML olarak kaydet: güncel veriyi yeni dosyaya göm ---- */
+/* ---- yedek / geri yükleme (v2.3) ---- */
+function downloadBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';a.style.display='none';
+  document.body.appendChild(a);a.click();
+  // iOS Safari / Firefox: indirme asenkron başlar; adresi hemen iptal etmek indirmeyi bozabilir
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(url);},60000);
+}
+const stampNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function buildBackup(){
+  recompute();
+  const p={_app:'baris-sitesi',_year:ACTIVE_YEAR,
+    _hesap:Math.round(DATA.totals.hesapta*100)/100,   // ekranda görünen güncel bakiye (geri yüklemede aynen korunur)
+    _dues:DUES_SCHED,_roster:ROSTER,_version:VERSION,_date:new Date().toISOString()};
+  MONTHS.forEach(m=>p[m]=DATA.months[m]||[]);
+  return p;
+}
+let BK={json:'',name:'',n:0};
+function backup(){
+  const p=buildBackup();
+  BK.json=JSON.stringify(p,null,2);
+  BK.name=`baris_sitesi_${ACTIVE_YEAR}_yedek_${stampNow()}.json`;
+  BK.n=MONTHS.reduce((a,m)=>a+(p[m]||[]).length,0);
+  bkSum.innerHTML=`<div><b class="num">${ACTIVE_YEAR}</b><span>yıl</span></div><div><b class="num">${BK.n}</b><span>kayıt</span></div><div><b class="num">${Math.max(1,Math.round(BK.json.length/1024))} KB</b><span>boyut</span></div>`;
+  bkText.value=BK.json;bkMsg.textContent='';
+  let canShare=false;
+  try{canShare=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File([BK.json],BK.name,{type:'application/json'})]}));}catch(e){}
+  bkShareBtn.style.display=canShare?'':'none';
+  document.getElementById('bkDet').open=false;
+  backupModal.classList.add('open');
+  bkDownload();
+}
+function closeBackup(){backupModal.classList.remove('open');}
+function bkMark(){try{localStorage.setItem('baris_last_backup',new Date().toISOString());}catch(e){}renderLastBk();}
+function bkDownload(){
+  try{
+    downloadBlob(new Blob([BK.json],{type:'application/json'}),BK.name);bkMark();
+    bkMsg.innerHTML=`İndirme başlatıldı: <b>${esc(BK.name)}</b><br>Dosyayı İndirilenler klasöründe göremiyorsan <b>Paylaş</b> veya <b>Kopyala</b> seçeneğini kullan.`;
+  }catch(e){bkMsg.textContent='İndirme başlatılamadı ('+e.message+'). Paylaş veya Kopyala seçeneğini kullan.';}
+}
+async function bkShare(){
+  try{
+    await navigator.share({files:[new File([BK.json],BK.name,{type:'application/json'})],title:'Barış Sitesi yedek'});
+    bkMark();bkMsg.textContent='Paylaşıldı.';
+  }catch(e){if(!e||e.name!=='AbortError')bkMsg.textContent='Paylaşılamadı: '+((e&&e.message)||e);}
+}
+async function bkCopy(){
+  let ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(BK.json);ok=true;}}catch(e){}
+  if(!ok){try{bkText.removeAttribute('readonly');bkText.focus();bkText.select();ok=document.execCommand('copy');bkText.setAttribute('readonly','');}catch(e){}}
+  if(ok){bkMark();bkMsg.textContent=`Yedek metni kopyalandı (${BK.json.length} karakter). Bir not/mesaj uygulamasına yapıştırıp sakla; geri yüklerken "JSON geri yükle" penceresindeki kutuya yapıştır.`;}
+  else{bkMsg.textContent='Otomatik kopyalama olmadı. Aşağıdaki kutuyu açıp metni elle kopyala.';document.getElementById('bkDet').open=true;}
+}
+function renderLastBk(){
+  const el=document.getElementById('lastBk');if(!el)return;
+  let t=null;try{t=localStorage.getItem('baris_last_backup');}catch(e){}
+  if(!t){el.textContent='Henüz yedek alınmadı.';return;}
+  const d=new Date(t),days=Math.floor((Date.now()-d.getTime())/86400000);
+  el.textContent=`Son yedek: ${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}${days>=30?' · 30+ gün önce, yeni yedek al':''}`;
+}
+
+const SEED_MARK='window.__BARIS'+'_SEED=';   // parçalı: dosya içinde yalnızca gerçek seed betiğinde bütün halde geçer
+/* geri yükleme: .json yedek · yapıştırılan metin · "HTML yedeği" dosyası (eski, çalışmayan kopyalar dahil) */
+function scanBalanced(txt,from){   // txt[from] '{' veya '[' ; dengeli kapanışa kadar olan metni döndürür (string farkındalıklı)
+  let depth=0,inStr=false,esc=false;
+  for(let i=from;i<txt.length;i++){
+    const c=txt[i];
+    if(inStr){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')inStr=false;continue;}
+    if(c==='"')inStr=true;
+    else if(c==='{'||c==='[')depth++;
+    else if(c==='}'||c===']'){depth--;if(depth===0)return txt.slice(from,i+1);}
+  }
+  return null;
+}
+function parseBackupText(txt){
+  txt=String(txt||'').replace(/^\uFEFF/,'').trim();
+  if(txt[0]==='{'){let o=null;try{o=JSON.parse(txt);}catch(e){}if(o&&typeof o==='object'&&!Array.isArray(o))return o;}
+  // v2.3+ HTML kopyası: gömülü seed
+  const si=txt.indexOf(SEED_MARK);
+  if(si>=0){
+    const raw=scanBalanced(txt,txt.indexOf('{',si));let S=null;try{S=JSON.parse(raw);}catch(e){}
+    if(S&&S.months){
+      const o={_year:S.year,_hesap:S.hesapta!=null?S.hesapta:S.hesap,_dues:S.dues,_roster:S.roster,_fromHtml:true};
+      MONTHS.forEach(m=>o[m]=Array.isArray(S.months[m])?S.months[m]:[]);return o;
+    }
+  }
+  // eski HTML kopyası: gömülü DATA (sayfa açılmasa bile veri dosyanın içinde durur)
+  const i=txt.search(/const DATA\s*=\s*\{/);
+  if(i>=0){
+    const raw=scanBalanced(txt,txt.indexOf('{',i));let D=null;try{D=JSON.parse(raw);}catch(e){}
+    if(D&&D.months){
+      const o={_fromHtml:true};MONTHS.forEach(m=>o[m]=Array.isArray(D.months[m])?D.months[m]:[]);
+      const my=txt.match(/let ACTIVE_YEAR\s*=\s*(\d{4})/);
+      if(my)o._year=+my[1];
+      else{const cnt={};MONTHS.forEach(m=>o[m].forEach(e=>{const y=(String(e.tarih||'').match(/(\d{4})\s*$/)||[])[1];if(y)cnt[y]=(cnt[y]||0)+1;}));
+        const ys=Object.keys(cnt).filter(y=>+y>=BASE_YEAR).sort((a,b)=>cnt[b]-cnt[a]);o._year=ys.length?+ys[0]:BASE_YEAR;}
+      if(D.totals&&typeof D.totals.hesapta==='number')o._hesap=Math.round(D.totals.hesapta*100)/100;
+      const k=txt.search(/let ROSTER\s*=\s*\[/);
+      if(k>=0){try{const R=JSON.parse(scanBalanced(txt,txt.indexOf('[',k)));if(Array.isArray(R)&&R.length&&R[0]&&R[0].name)o._roster=R;}catch(e){}}
+      return o;
+    }
+  }
+  return null;
+}
+/* ---- bildirim çubuğu + depolama sağlığı ---- */
+const NOTICES=[];
+function addNotice(id,kind,html){const i=NOTICES.findIndex(n=>n.id===id);const n={id,kind,html};if(i>=0)NOTICES[i]=n;else NOTICES.push(n);renderNotices();}
+function removeNotice(id){const i=NOTICES.findIndex(n=>n.id===id);if(i>=0){NOTICES.splice(i,1);renderNotices();}}
+function renderNotices(){const el=document.getElementById('noticeBar');if(!el)return;el.style.display=NOTICES.length?'':'none';el.innerHTML=NOTICES.map(n=>`<div class="notice ${n.kind}">${n.html}</div>`).join('');}
+function storeOK(){try{const k='baris__probe';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch(e){return false;}}
+const STORE_WARN='⚠️ <b>Bu tarayıcı kayıtları saklamıyor</b> (gizli/özel sekme olabilir). Girdiklerin sayfayı kapatınca kaybolur. Normal sekmede ya da başka bir tarayıcıda aç; o zamana kadar sık sık <b>JSON yedek al</b>.';
+
+/* ---- geri yükleme: tarayıcı diyaloğu (confirm/alert) kullanmadan, sayfa içinde adımlı ---- */
+let RS=null,SEED_APPLIED=false;
+const rsEl=id=>document.getElementById(id);
+function rsSay(t,kind){const e=rsEl('rsMsg');e.textContent=t||'';e.className=kind||'';}
+function rsShow(step){rsEl('rsPick').style.display=step==='pick'?'':'none';rsEl('rsConfirm').style.display=step==='confirm'?'':'none';rsEl('rsDone').style.display=step==='done'?'':'none';}
+function openRestore(){rsText.value='';RS=null;rsSay('');rsShow('pick');restoreModal.classList.add('open');}
+function closeRestore(){restoreModal.classList.remove('open');RS=null;}
+function rsCancel(){RS=null;rsSay('');rsShow('pick');}
+
+const entKey=e=>[String(e.tarih).trim(),String(e.aciklama).replace(/\s+/g,' ').trim().toLowerCase(),e.tip,Math.round(e.fiyat*100)].join('\u241f');
+function cleanMonths(obj){   // bozuk kayıtları ayıkla, geri kalanını olduğu gibi koru
+  const out={};let bad=0;
+  MONTHS.forEach(m=>{out[m]=[];(Array.isArray(obj[m])?obj[m]:[]).forEach(e=>{
+    const f=e&&typeof e==='object'?Number(e.fiyat):NaN;
+    if(e&&(e.tip==='Gelir'||e.tip==='Gider')&&isFinite(f)&&f>=0)out[m].push(Object.assign({},e,{tarih:String(e.tarih==null?'':e.tarih),aciklama:String(e.aciklama==null?'':e.aciklama),fiyat:f}));
+    else bad++;
+  });});
+  return {months:out,bad};
+}
+function extraOnScreen(next){   // ekranda olup yedekte bulunmayan kayıtlar (aynı kayıttan kaç tane varsa o kadar sayılır)
+  const out=[];
+  MONTHS.forEach(m=>{
+    const cnt=new Map();(next[m]||[]).forEach(e=>{const k=entKey(e);cnt.set(k,(cnt.get(k)||0)+1);});
+    (DATA.months[m]||[]).forEach(e=>{const k=entKey(e),c=cnt.get(k)||0;if(c>0)cnt.set(k,c-1);else out.push({m,e});});
+  });
+  return out;
+}
+const netOf=list=>list.reduce((a,x)=>a+(x.e.tip==='Gelir'?1:-1)*x.e.fiyat,0);
+function stageRestore(obj){
+  const cm=cleanMonths(obj),next=cm.months;
+  const n=MONTHS.reduce((a,m)=>a+next[m].length,0);
+  const y=obj._year&&obj._year>=BASE_YEAR?+obj._year:BASE_YEAR;
+  const hp=parseFloat(obj._hesap);
+  const hesap=!isNaN(hp)?hp:(y===BASE_YEAR?BASE_HESAP:0);
+  const hasRoster=Array.isArray(obj._roster)&&obj._roster.length&&obj._roster.some(r=>r&&r.name);
+  const hasDues=Array.isArray(obj._dues)&&obj._dues.some(e=>e&&e.amount>0);
+  const realY=IS_ARCHIVE_VIEW?(parseInt(localStorage.getItem('baris_active_year'))||ACTIVE_YEAR):ACTIVE_YEAR;
+  const vk=(m=>m?(+m[1])*1000+(+m[2]):0)(String(obj._version||'').match(/(\d+)\.(\d+)/));
+  const oldBk=!obj._fromHtml&&vk<2003;   // v2.3 öncesi yedeklerde bakiye 'son elle ayar' değeridir
+  const sameYear=!IS_ARCHIVE_VIEW&&realY===y;
+  const screenN=sameYear?MONTHS.reduce((a,m)=>a+(DATA.months[m]||[]).length,0):0;
+  let extra=sameYear?extraOnScreen(next):[];
+  // yedekten SONRA girilmiş kayıtları ayır: yedek tarihi biliniyorsa yalnızca o tarihten (1 gün toleransla) yeni olanlar aday sayılır
+  const bd=obj._date?new Date(obj._date):null;
+  const bday=(bd&&!isNaN(bd))?new Date(bd.getFullYear(),bd.getMonth(),bd.getDate()-1):null;
+  const parseTR=t=>{const q=String(t||'').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return q?new Date(+q[3],+q[2]-1,+q[1]):null;};
+  const mergeDefault=!!bday;
+  if(bday)extra=extra.filter(x=>{const d=parseTR(x.e.tarih);return !d||d>=bday;});
+  else if(extra.length>30)extra=[];   // tarih bilgisi yok ve fark çok büyük: birleştirme önerilmez
+  RS={obj,next,n,y,hesap,hasRoster,extra,seedId:obj._seedId||null};
+  let when='';const d=obj._date?new Date(obj._date):null;
+  if(d&&!isNaN(d))when=` · ${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
+  rsEl('rsTitle').textContent=`${y} yılı yedeği${when}`;
+  rsEl('rsSum').innerHTML=`<div><b class="num">${y}</b><span>yıl</span></div><div><b class="num" id="rsT2">${n}</b><span>kayıt</span></div><div><b class="num" id="rsT3">${TL(hesap)}</b><span>bakiye (TL)</span></div>`;
+  const notes=[];
+  notes.push([realY===y?`Mevcut ${y} yılı verisinin <b>üzerine yazılır</b>.`:`Aktif yıl ${realY} → ${y} olarak değişir. ${y} yılının mevcut verisi (varsa) <b>üzerine yazılır</b>; ${realY} yılının verisi silinmez.`,'']);
+  if(sameYear)notes.push([`Şu an ekranda ${screenN} kayıt var, yedekte ${n} kayıt var.`,'']);
+  notes.push([hasRoster?'Sakin listesi dahil.':'Yedekte sakin listesi yok; şu anki liste korunur.','']);
+  if(hasDues)notes.push(['Aidat takvimi dahil.','']);
+  if(n===0)notes.push(['⚠️ Yedekte hiç kayıt yok!','warn']);
+  if(cm.bad>0)notes.push([`⚠️ ${cm.bad} bozuk kayıt atlandı.`,'warn']);
+  if(oldBk)notes.push(['⚠️ Eski sürüm yedeği: bakiye, son "Hesapta ✎" ayarındaki değere dönebilir. Yükledikten sonra banka bakiyesiyle karşılaştır; farklıysa "Hesapta ✎" ile düzelt.','warn']);
+  if(obj._note)notes.push([esc(String(obj._note)),'warn']);
+  rsEl('rsNotes').innerHTML=notes.map(x=>`<div class="rs-note ${x[1]}">${x[0]}</div>`).join('');
+  rsEl('rsMergeBox').innerHTML=extra.length?`<label class="rs-merge"><input type="checkbox" id="rsMerge" ${mergeDefault?'checked':''} onchange="rsRefresh()"><span>${mergeDefault?'Yedekten sonra girilmiş görünen':'Ekranda olup yedekte olmayan'} <b>${extra.length}</b> kayıt ekranda duruyor: işaretliysa korunur (silinmez)</span></label><ul class="rs-extra">${extra.slice(0,6).map(x=>`<li>${esc(x.m)} · ${esc(x.e.aciklama)} · ${x.e.tip==='Gelir'?'+':'−'}${TL(x.e.fiyat)}</li>`).join('')}${extra.length>6?`<li>…ve ${extra.length-6} kayıt daha</li>`:''}</ul>`:'';
+  rsSay('');rsShow('confirm');restoreModal.classList.add('open');rsRefresh();
+}
+function rsRefresh(){
+  if(!RS)return;
+  const m=rsEl('rsMerge'),keep=(RS.extra.length&&m&&m.checked)?RS.extra:[];
+  rsEl('rsT2').textContent=RS.n+keep.length;
+  rsEl('rsT3').textContent=TL(Math.round((RS.hesap+netOf(keep))*100)/100);
+}
+function rsApply(){
+  const P=RS;if(!P)return;
+  const m=rsEl('rsMerge'),kept=(P.extra.length&&m&&m.checked)?P.extra:[];
+  const next={};MONTHS.forEach(mm=>next[mm]=P.next[mm].slice());
+  kept.forEach(x=>next[x.m].push(x.e));
+  const total=MONTHS.reduce((a,mm)=>a+next[mm].length,0);
+  const hesap=Math.round((P.hesap+netOf(kept))*100)/100;
+  const obj=P.obj;
+  IS_ARCHIVE_VIEW=false;
+  ACTIVE_YEAR=P.y;
+  HESAP_BASE=hesap;
+  try{localStorage.setItem('baris_active_year',ACTIVE_YEAR);}catch(e){}
+  try{localStorage.setItem(`baris_hesap_${ACTIVE_YEAR}`,HESAP_BASE);}catch(e){}
+  if(Array.isArray(obj._dues)&&obj._dues.length){DUES_SCHED=obj._dues.filter(e=>e&&e.amount>0).sort((a,b)=>dkey(a.y,a.m)-dkey(b.y,b.m));if(DUES_SCHED.length)saveDues();else loadDues();}
+  if(P.hasRoster){
+    const R=obj._roster.filter(r=>r&&r.name).map(r=>({name:r.name,unitIds:Array.isArray(r.unitIds)?r.unitIds:['?'],aliases:Array.isArray(r.aliases)?r.aliases:[],active:r.active!==false}));
+    if(R.length){ROSTER=R;saveRoster();}
+  }
+  DATA.months=next;
+  calibrateAdjust();
+  undoStack.length=0;updateUndoBtn();
+  save();syncSeg();syncPickerMode();renderAll();updateYearUI();
+  if(P.seedId)seedDone(P.seedId);
+  let stored=-1;
+  try{const r=JSON.parse(localStorage.getItem(yearStoreKey(ACTIVE_YEAR)));if(r)stored=MONTHS.reduce((a,mm)=>a+(Array.isArray(r[mm])?r[mm].length:0),0);}catch(e){}
+  RS=null;rsShow('done');
+  if(stored===total)rsSay(`✓ ${P.y} yılı yedeği yüklendi: ${total} kayıt, bakiye ${TL(DATA.totals.hesapta)} TL.${kept.length?` (${kept.length} mevcut kayıt korundu.)`:''}`,'ok');
+  else rsSay('⚠️ Yedek ekrana yüklendi ama tarayıcı kaydedemedi (gizli sekme / depolama kapalı olabilir). Sayfayı kapatırsan kaybolur. Normal sekmede açıp yedeği yeniden yükle.','err');
+}
+function restoreFromText(txt){
+  restoreModal.classList.add('open');
+  const obj=parseBackupText(txt);
+  if(!obj){rsShow('pick');rsSay('Yedek okunamadı. Geçerli bir Barış Sitesi yedeği (.json), eski "HTML yedeği" dosyası seç veya yedek metninin tamamını yapıştır.','err');return false;}
+  stageRestore(obj);return true;
+}
+function restorePasted(){const t=rsText.value;if(!t.trim()){rsText.focus();return;}restoreFromText(t);}
+restoreFile.addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{const t=String(rd.result);ev.target.value='';restoreFromText(t);};
+  rd.onerror=()=>{ev.target.value='';restoreModal.classList.add('open');rsShow('pick');rsSay('Dosya okunamadı. WhatsApp/Drive gibi bir uygulamadan açılan dosyalar bazen okunamaz: dosyayı telefona kaydedip tekrar dene, ya da dosyanın içeriğini kopyalayıp aşağıdaki kutuya yapıştır.','err');};
+  rd.readAsText(f);
+});
+
+/* ---- gömülü yedek (seed): yönetici kurtarma dosyası ---- */
+function seedIsDone(id){try{return(localStorage.getItem('baris_seed_done')||'').split('|').includes(id);}catch(e){return false;}}
+function seedDone(id){try{const a=(localStorage.getItem('baris_seed_done')||'').split('|').filter(Boolean);if(!a.includes(id)){a.push(id);localStorage.setItem('baris_seed_done',a.join('|'));}}catch(e){}removeNotice('seed');removeNotice('seedok');}
+function seedObj(S){
+  const o={_year:S.year,_hesap:S.hesapta!=null?S.hesapta:S.hesap,_dues:S.dues,_roster:S.roster,_fromHtml:true,_note:S.note,_seedId:S.id,_version:S.v,_date:S.date};
+  MONTHS.forEach(m=>o[m]=Array.isArray(S.months&&S.months[m])?S.months[m]:[]);return o;
+}
+function seedLoad(){const S=window.__BARIS_SEED;if(!S)return;openRestore();stageRestore(seedObj(S));}
+function seedSkip(){const S=window.__BARIS_SEED;if(S&&S.id)seedDone(S.id);}
+function startupChecks(){
+  if(!storeOK())addNotice('store','warn',STORE_WARN);
+  const S=window.__BARIS_SEED;
+  if(!S||!S.banner||!S.id||!S.months||seedIsDone(S.id))return;
+  const seedN=MONTHS.reduce((a,m)=>a+((S.months[m]||[]).length),0);
+  const asof=S.asof?` <b>${esc(String(S.asof))}</b> tarihli`:'';
+  if(SEED_APPLIED){
+    seedDone(S.id);
+    addNotice('seedok','ok',`✓${asof} gömülü yedek yüklendi: <b>${seedN} kayıt</b>.${S.note?` ${esc(String(S.note))}`:''}<br><button class="tbtn" onclick="removeNotice('seedok')">Tamam</button>`);
+    return;
+  }
+  const have=MONTHS.reduce((a,m)=>a+((DATA.months[m]||[]).length),0);
+  let same=false;try{same=JSON.stringify(DATA.months)===JSON.stringify(Object.assign({},...MONTHS.map(m=>({[m]:S.months[m]||[]}))));}catch(e){}
+  if(same){seedDone(S.id);return;}
+  addNotice('seed','info',`📦 Bu dosyada${asof} yedek gömülü: <b>${seedN} kayıt</b>. Şu an ekranda <b>${have} kayıt</b> var.<br><button class="tbtn" onclick="seedLoad()">Yedeği yükle</button><button class="tbtn" onclick="seedSkip()">Gerek yok</button>`);
+}
+
+/* ---- veri gömülü HTML kopyası: kaynak koduna dokunmadan, sadece bir "seed" betiği eklenir ---- */
+function saveAsHTML(){
+  if(IS_ARCHIVE_VIEW){alert('Arşiv görünümündeyken HTML kopyası alınamaz. Önce güncel yıla dön.');return;}
+  recompute();
+  const archives={};
+  try{for(const y of getArchivedYears()){const raw=localStorage.getItem(archiveKey(y));if(raw)archives[y]=JSON.parse(raw);}}catch(e){}
+  const seed={v:VERSION,year:ACTIVE_YEAR,hesap:HESAP_BASE,adjust:ADJUST,hesapta:Math.round(DATA.totals.hesapta*100)/100,
+    months:DATA.months,roster:ROSTER,dues:DUES_SCHED,archives};
+  const json=JSON.stringify(seed).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  const root=document.documentElement.cloneNode(true);
+  const old=root.querySelector('#baris-seed');if(old)old.remove();
+  root.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
+  const nb=root.querySelector('#noticeBar');if(nb){nb.innerHTML='';nb.style.display='none';}
+  const sc=document.createElement('script');sc.id='baris-seed';sc.textContent=SEED_MARK+json+';';
+  root.querySelector('head').appendChild(sc);
+  downloadBlob(new Blob(['<!DOCTYPE html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'}),`baris_sitesi_${ACTIVE_YEAR}_${stampNow()}.html`);
+}
+/* kopya yeni bir tarayıcıda/adreste açılınca: bu yıl için veri yoksa seed'den yükle, varsa dokunma */
+function applySeed(){
+  const S=window.__BARIS_SEED;if(!S||!S.months||!S.year)return;
+  try{
+    if(localStorage.getItem(yearStoreKey(S.year))!==null)return;
+    localStorage.setItem('baris_active_year',S.year);
+    localStorage.setItem(yearStoreKey(S.year),JSON.stringify(S.months));
+    if(S.hesap!=null)localStorage.setItem(`baris_hesap_${S.year}`,S.hesap);
+    if(S.adjust!=null)localStorage.setItem(`baris_adjust_${S.year}`,S.adjust);
+    if(Array.isArray(S.roster)&&S.roster.length&&localStorage.getItem(ROSTER_KEY)===null)localStorage.setItem(ROSTER_KEY,JSON.stringify(S.roster));
+    if(Array.isArray(S.dues)&&S.dues.length&&localStorage.getItem('baris_dues_sched')===null)localStorage.setItem('baris_dues_sched',JSON.stringify(S.dues));
+    if(S.archives)for(const y in S.archives){if(localStorage.getItem(archiveKey(y))===null)localStorage.setItem(archiveKey(y),JSON.stringify(S.archives[y]));}
+    SEED_APPLIED=true;
+  }catch(e){}
+}
+function load_skip_year(){/* eski uyumluluk */}
+function load_skip_roster(){load();}
+
+function renderResidents(){
+  const tot=new Map();ROSTER.forEach(r=>tot.set(r,0));
+  MONTHS.forEach(m=>(DATA.months[m]||[]).forEach(en=>{if(en.tip!=='Gelir')return;const r=matchRoster(en.aciklama);if(r)tot.set(r,tot.get(r)+en.fiyat);}));
+  const all=ROSTER.map((r,i)=>({r,i,v:tot.get(r)||0}));
+  const active=all.filter(d=>d.r.active!==false).sort((a,b)=>b.v-a.v);
+  const inactive=all.filter(d=>d.r.active===false).sort((a,b)=>b.v-a.v);
+  const max=Math.max(1,...all.map(d=>d.v));
+  const card=(d,isActive)=>{
+    const ini=d.r.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+    return `<div class="res${isActive?'':' inactive'}">
+      <div class="rh"><div class="ava">${ini}</div>
+        <div style="flex:1;min-width:0">
+          <div class="rn">${esc(d.r.name)}</div>
+          <div class="rt">${(d.r.unitIds||[]).join(' · ')||'—'}${isActive?' · 2026 toplam ödeme':' · pasif'}</div>
+        </div>
+      </div>
+      <div class="rv num">${fmt(d.v)} <small>TL</small></div>
+      <div class="rbar"><i style="width:${d.v/max*100}%"></i></div>
+      <div style="display:flex;gap:7px;margin-top:11px;flex-wrap:wrap">
+        <button class="renm" onclick="openHist(${d.i})">📅 Ödeme geçmişi</button>
+        ${isActive?`<button class="renm" onclick="editName(${d.i})">✎ Adı değiştir</button>`:''}
+        <button class="renm" style="margin-left:auto" onclick="toggleActive(${d.i})">
+          ${isActive?'Pasife al':'Aktife al'}
+        </button>
+      </div>
+    </div>`;
+  };
+  let html=`<div class="res-controls">
+    <span style="font-size:13px;color:var(--txt-soft)">${active.length} aktif · ${TOTAL_HANE()} daire</span>
+    <button class="add-btn" onclick="openNewRes()">+ Yeni Sakin</button>
+  </div>`;
+  html+=`<div class="res-grid">${active.map(d=>card(d,true)).join('')}</div>`;
+  if(inactive.length)html+=`<div class="res-sep">Pasif Sakinler</div><div class="res-grid">${inactive.map(d=>card(d,false)).join('')}</div>`;
+  resGrid.innerHTML=html;
+}
+
+/* ---- aktif / pasif geçiş ---- */
+function toggleActive(i){
+  const r=ROSTER[i];if(!r)return;
+  pushUndo();
+  r.active=r.active===false?true:false;
+  saveRoster();renderAll();
+}
+
+/* ---- yeni sakin ekle ---- */
+function openNewRes(){newResName.value='';newResUid.value='';newResModal.classList.add('open');setTimeout(()=>newResName.focus(),50);}
+function closeNewRes(){newResModal.classList.remove('open');}
+function saveNewRes(){
+  const v=newResName.value.trim(), uid=newResUid.value.trim().toUpperCase();
+  if(!v)return newResName.focus();
+  if(!uid)return newResUid.focus();
+  if(ROSTER.some(r=>r.name===v)){alert('Bu isim zaten listede var.');return;}
+  pushUndo();
+  ROSTER.push({name:v,unitIds:[uid],aliases:[],active:true});
+  saveRoster();closeNewRes();renderAll();
+}
+
+function syncSeg(){seg.querySelectorAll('button').forEach(b=>{
+  b.classList.toggle('gOn',b.dataset.f==='Gelir'&&curFilter==='Gelir');
+  b.classList.toggle('xOn',b.dataset.f==='Gider'&&curFilter==='Gider');});
+  aTur.value=curFilter;
+  syncPickerMode();
+}
+
+function setView(v){const d=v==='defter';
+  viewDefter.style.display=d?'':'none';viewSakin.style.display=d?'none':'';
+  tabDefter.classList.toggle('on',d);tabSakin.classList.toggle('on',!d);}
+
+seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{curFilter=b.dataset.f;syncSeg();syncPickerMode();renderRows();});
+aAcik.addEventListener('click',()=>openResPicker());
+aTutar.addEventListener('keydown',e=>{if(e.key==='Enter')addEntry();});
+
+applySeed(); initYear(); load(); loadRoster(); loadDues(); syncSeg(); syncPickerMode(); renderAll(); updateYearUI(); initPickerListeners(); startupChecks();
+
+/* ---- PWA: Service Worker + Kurulum Butonu ---- */
+if('serviceWorker' in navigator){
+  // Inline service worker (harici .js dosyası gerekmez)
+  const swCode=`
+    const CACHE='baris-sitesi-v1';
+    self.addEventListener('install',e=>{
+      e.waitUntil(caches.open(CACHE).then(c=>c.add('/')));
+      self.skipWaiting();
+    });
+    self.addEventListener('activate',e=>{
+      e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+      self.clients.claim();
+    });
+    self.addEventListener('fetch',e=>{
+      e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+    });
+  `;
+  const swBlob=new Blob([swCode],{type:'text/javascript'});
+  const swUrl=URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+// Kurulum prompt'unu yakala
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  showInstallBanner();
+});
+function showInstallBanner(){
+  if(document.getElementById('installBanner'))return;
+  const b=document.createElement('div');
+  b.id='installBanner';
+  b.style.cssText='position:fixed;bottom:20px;left:16px;right:16px;z-index:90;'+
+    'background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.08));'+
+    'backdrop-filter:blur(44px) saturate(200%);-webkit-backdrop-filter:blur(44px) saturate(200%);'+
+    'border:1px solid rgba(255,255,255,.22);border-radius:20px;'+
+    'padding:14px 16px;display:flex;align-items:center;gap:12px;'+
+    'box-shadow:0 8px 32px rgba(0,0,0,.4),inset 0 1.5px 0 rgba(255,255,255,.5);'+
+    'color:#fff;font-family:-apple-system,sans-serif;font-size:14px;';
+  b.innerHTML=`<span style="font-size:28px">🏠</span>
+    <div style="flex:1"><div style="font-weight:700">Ana ekrana ekle</div>
+    <div style="font-size:12px;opacity:.6;margin-top:2px">Uygulama olarak kullan, internet gerekmez</div></div>
+    <button onclick="installPWA()" style="border:0;background:rgba(255,255,255,.88);color:#07101E;
+      font-weight:700;font-size:13px;padding:9px 16px;border-radius:12px;cursor:pointer;white-space:nowrap">
+      Ekle</button>
+    <button onclick="this.parentElement.remove()" style="border:0;background:rgba(255,255,255,.1);
+      color:rgba(255,255,255,.6);font-size:18px;padding:6px 10px;border-radius:10px;cursor:pointer;line-height:1">×</button>`;
+  document.body.appendChild(b);
+}
+function installPWA(){
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(()=>{
+    deferredPrompt=null;
+    const b=document.getElementById('installBanner');if(b)b.remove();
+  });
+}
+</script>
+</body>
+</html>
